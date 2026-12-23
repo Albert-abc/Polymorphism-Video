@@ -1,0 +1,3715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>POLYMORPHISM — A Cinematic Educational Film</title>
+  <!-- Google Fonts: clean modern cinema & monospace code typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS for crisp minimal overlay UI -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- GSAP 3.12.5 for animation timelines and cinematic easing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <style>
+    /* Global reset & cinematic dark theme */
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #030712;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #viewport-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #0b162c 0%, #030712 85%);
+    }
+
+    #film-canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: cover;
+    }
+
+    /* Subtle cinema letterbox bars & vignette for film look */
+    .cinema-vignette {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse at center, transparent 58%, rgba(2, 6, 18, 0.52) 100%);
+      z-index: 5;
+    }
+
+    .scene-transition-veil {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(14, 165, 233, 0.16), rgba(3, 7, 18, 0.96));
+      opacity: 0;
+      z-index: 8;
+      transition: opacity 0.08s linear;
+    }
+
+    .letterbox-bar {
+      pointer-events: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      height: 3.4vh;
+      max-height: 34px;
+      background: #02050d;
+      z-index: 9;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .letterbox-top { top: 0; }
+    .letterbox-bottom { bottom: 0; }
+    .letterbox-hidden.letterbox-top { transform: translateY(-100%); }
+    .letterbox-hidden.letterbox-bottom { transform: translateY(100%); }
+
+    /* Minimal UI chrome that gently dims while film plays */
+    .hud-chrome {
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+    .hud-dimmed {
+      opacity: 0.12;
+    }
+    .hud-dimmed:hover,
+    .hud-dimmed:focus-within {
+      opacity: 1 !important;
+    }
+
+    /* Glass panel styling */
+    .glass-hud {
+      background: rgba(5, 11, 24, 0.68);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(56, 189, 248, 0.18);
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Timeline scrubber track */
+    #timeline-track {
+      position: relative;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      cursor: pointer;
+      transition: height 0.16s ease;
+    }
+    #timeline-track:hover {
+      height: 11px;
+    }
+    #timeline-progress {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #06b6d4 0%, #3b82f6 55%, #f59e0b 100%);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.65);
+      pointer-events: none;
+    }
+    #timeline-thumb {
+      position: absolute;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: #f8fafc;
+      border: 2px solid #22d3ee;
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.85);
+      transform: translate(-50%, -50%) scale(0.85);
+      transition: transform 0.14s ease;
+      pointer-events: none;
+    }
+    #timeline-track:hover #timeline-thumb {
+      transform: translate(-50%, -50%) scale(1.15);
+    }
+
+    /* Cinematic subtitle lower-third */
+    #subtitle-box {
+      pointer-events: none;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95), 0 0 4px rgba(0, 0, 0, 0.9);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      overflow-wrap: anywhere;
+    }
+    #subtitle-box.subtitle-large #subtitle-text {
+      font-size: clamp(1.15rem, 2.5vw, 1.7rem) !important;
+      line-height: 1.4 !important;
+    }
+    #subtitle-box.subtitle-high-contrast #subtitle-text {
+      background: #000 !important;
+      border: 2px solid #fff;
+      color: #fff;
+      text-shadow: none;
+    }
+    #subtitle-box.subtitle-high-contrast #subtitle-speaker {
+      background: #000;
+      border: 1px solid #fff;
+      color: #ffea00 !important;
+    }
+
+    /* Recording pulse indicator */
+    @keyframes recPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.82); }
+    }
+    .rec-dot {
+      animation: recPulse 1.1s infinite ease-in-out;
+    }
+
+    /* Custom scrollbars for Script/Modal drawers */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+    ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.35); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.6); }
+
+    .font-display { font-family: 'Space Grotesk', 'Inter', sans-serif; }
+    .font-mono-code { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+
+    /* Title card entrance shimmer */
+    @keyframes glowFloat {
+      0%, 100% { filter: drop-shadow(0 0 18px rgba(34, 211, 238, 0.45)); }
+      50% { filter: drop-shadow(0 0 32px rgba(245, 158, 11, 0.5)); }
+    }
+    .title-shimmer {
+      animation: glowFloat 4.2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body>
+  <!-- Main 3D WebGL Viewport -->
+  <div id="viewport-container">
+    <canvas id="film-canvas"></canvas>
+  </div>
+
+  <!-- Subtle Cinema Vignette, Transition Veil & Letterbox Bars -->
+  <div class="cinema-vignette"></div>
+  <div id="transition-veil" class="scene-transition-veil"></div>
+  <div id="letterbox-top" class="letterbox-bar letterbox-top"></div>
+  <div id="letterbox-bottom" class="letterbox-bar letterbox-bottom"></div>
+
+  <!-- Cinematic Start Screen Overlay -->
+  <div id="start-overlay" class="fixed inset-0 z-40 flex flex-col items-center justify-center p-6 text-center transition-opacity duration-700" style="background: radial-gradient(circle at center, rgba(3, 7, 18, 0.38) 0%, rgba(2, 6, 18, 0.82) 100%);">
+    <h1 class="font-display title-shimmer bg-gradient-to-r from-white via-cyan-200 to-amber-300 bg-clip-text text-4xl font-bold tracking-tight text-transparent sm:text-6xl md:text-7xl">
+      POLYMORPHISM
+    </h1>
+    <p class="mt-3 max-w-xl text-sm font-light tracking-wide text-slate-300 sm:text-base">
+      One interface. Multiple implementations. Different behaviors.
+      <span class="block text-xs text-cyan-300/80 mt-1">An interactive feature exploring Java Object-Oriented Programming.</span>
+    </p>
+    <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+      <button id="btn-launch-film" class="group flex items-center gap-3 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 px-8 py-3.5 text-sm font-semibold uppercase tracking-widest text-white shadow-[0_0_30px_rgba(6,182,212,0.45)] transition-all hover:scale-105 hover:shadow-[0_0_40px_rgba(245,158,11,0.45)] active:scale-95">
+        <svg class="h-5 w-5 fill-current transition-transform group-hover:translate-x-0.5" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        Play Film
+      </button>
+    </div>
+    <p id="resume-hint" class="mt-4 hidden text-xs text-cyan-200"></p>
+  </div>
+
+  <!-- Top Minimal Production HUD -->
+  <header id="top-hud" class="hud-chrome fixed top-9 left-4 right-4 z-20 flex flex-wrap items-start justify-between gap-3 pointer-events-none sm:left-6 sm:right-6">
+    <!-- Top-Right Production Controls -->
+    <div class="glass-hud pointer-events-auto ml-auto flex flex-wrap items-center gap-1.5 rounded-2xl p-1.5">
+      <!-- Live FPS readout -->
+      <div class="hidden items-center gap-1.5 rounded-xl bg-slate-900/60 px-2.5 py-1.5 font-mono-code text-[11px] text-cyan-300 sm:flex" title="Frames Per Second">
+        <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+        <span id="fps-display">60</span> FPS
+      </div>
+
+      <!-- Resolution Selection -->
+      <select id="resolution-select" class="rounded-xl bg-slate-900/70 px-2.5 py-1.5 text-[11px] font-medium text-slate-200 outline-none ring-1 ring-white/10 hover:ring-cyan-400/50 cursor-pointer" title="Render & Recording Resolution">
+        <option value="viewport">Auto Viewport</option>
+        <option value="1280x720">720p HD</option>
+        <option value="1920x1080" selected>1080p FHD</option>
+      </select>
+
+      <!-- Free Camera Orbit Toggle -->
+      <button id="btn-free-cam" class="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-slate-200 transition hover:bg-white/10 hover:text-cyan-300" title="Toggle Free Orbit Camera">
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M2 12h20"/><ellipse cx="12" cy="12" rx="4" ry="10"/></svg>
+        <span class="hidden md:inline">Cam</span>
+      </button>
+
+      <!-- Subtitles Toggle -->
+      <button id="btn-toggle-subs" class="rounded-xl bg-cyan-500/20 px-2.5 py-1.5 text-[11px] font-semibold text-cyan-300 ring-1 ring-cyan-400/35 transition hover:bg-cyan-500/30" title="Toggle Subtitles">CC</button>
+      <button id="btn-caption-settings" class="rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:bg-white/10 hover:text-cyan-300" title="Caption appearance" aria-label="Caption appearance" aria-expanded="false" aria-controls="caption-settings-panel">CC+</button>
+
+      <!-- Fullscreen Toggle -->
+      <button id="btn-fullscreen" class="rounded-xl p-1.5 text-slate-200 transition hover:bg-white/10 hover:text-white" title="Fullscreen (F)" aria-label="Fullscreen">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Cinematic Subtitles Lower-Third -->
+  <div id="subtitle-box" class="fixed bottom-28 left-1/2 z-20 w-[92vw] max-w-3xl -translate-x-1/2 text-center opacity-0 sm:bottom-24">
+    <div id="subtitle-speaker" class="mb-1 inline-block rounded-full bg-slate-950/70 px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.22em] text-amber-300 backdrop-blur-sm"></div>
+    <p id="subtitle-text" class="rounded-2xl bg-slate-950/60 px-5 py-2.5 text-sm font-medium leading-relaxed text-white backdrop-blur-sm sm:text-base md:text-lg"></p>
+  </div>
+  <div id="caption-settings-panel" class="glass-hud fixed bottom-32 right-4 z-30 hidden w-56 rounded-2xl p-4 text-sm">
+    <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-cyan-200">Caption appearance</p>
+    <label class="mb-3 flex cursor-pointer items-center gap-2 text-xs text-slate-200">
+      <input id="subtitle-large" type="checkbox" class="accent-cyan-400" />
+      Larger captions
+    </label>
+    <label class="flex cursor-pointer items-center gap-2 text-xs text-slate-200">
+      <input id="subtitle-high-contrast" type="checkbox" class="accent-cyan-400" />
+      High contrast
+    </label>
+  </div>
+
+  <!-- Bottom Timeline & Transport Controls -->
+  <footer id="bottom-hud" class="hud-chrome fixed bottom-10 left-3 right-3 z-20 mx-auto max-w-5xl sm:left-6 sm:right-6">
+    <div class="glass-hud rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3">
+      <!-- Timeline Scrubber with Scene Markers -->
+      <div class="relative mb-2.5 flex items-center gap-3">
+        <span id="time-current" class="w-11 shrink-0 font-mono-code text-[11px] font-medium text-cyan-300">00:00</span>
+        <div id="timeline-track" class="flex-1" title="Use Left and Right Arrow keys to seek by 5 seconds">
+          <div id="scene-markers" class="pointer-events-none absolute inset-0 overflow-hidden rounded-full"></div>
+          <div id="timeline-progress" style="width: 0%;"></div>
+          <div id="timeline-thumb" style="left: 0%;"></div>
+          <div id="timeline-tooltip" class="pointer-events-none absolute -top-9 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-slate-950/95 px-2.5 py-1 text-[10px] font-medium text-white ring-1 ring-cyan-400/40"></div>
+        </div>
+        <span id="time-total" class="w-11 shrink-0 text-right font-mono-code text-[11px] text-slate-400">07:00</span>
+      </div>
+
+      <!-- Controls Row -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- Playback Transport -->
+        <div class="flex items-center gap-1.5">
+          <button id="btn-play-pause" class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 text-white shadow-lg shadow-cyan-900/40 transition hover:scale-105 active:scale-95" title="Play / Pause (Space)">
+            <svg id="icon-play" class="h-4 w-4 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <svg id="icon-pause" class="hidden h-4 w-4 fill-current" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+          </button>
+          <button id="btn-restart" class="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-800/80 text-slate-200 transition hover:bg-slate-700 hover:text-white" title="Restart Film">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          </button>
+          <button id="btn-mute" class="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-800/80 text-slate-200 transition hover:bg-slate-700 hover:text-white" title="Mute (M)" aria-label="Mute" aria-pressed="false">
+            <svg id="icon-vol-on" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            <svg id="icon-vol-off" class="hidden h-4 w-4 text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+          </button>
+          <input id="volume-slider" type="range" min="0" max="1" step="0.02" value="0.78" class="w-16 accent-cyan-400 sm:w-20 cursor-pointer" title="Master Volume" aria-label="Master volume" />
+          <select id="playback-speed" class="rounded-xl bg-slate-900/70 px-2 py-2 text-[11px] font-medium text-slate-200 outline-none ring-1 ring-white/10 hover:ring-cyan-400/50 cursor-pointer" title="Playback speed" aria-label="Playback speed">
+            <option value="0.25">0.25x</option>
+            <option value="0.5">0.5x</option>
+            <option value="0.75">0.75x</option>
+            <option value="1" selected>1x</option>
+            <option value="1.25">1.25x</option>
+            <option value="1.5">1.5x</option>
+            <option value="1.75">1.75x</option>
+            <option value="2">2x</option>
+          </select>
+        </div>
+
+      </div>
+    </div>
+  </footer>
+
+  <!-- Narration Script, Voice & Audio Import Modal -->
+  <div id="script-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 p-4 backdrop-blur-md">
+    <div class="glass-hud flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl">
+      <div class="flex items-center justify-between border-b border-white/10 px-6 py-4">
+        <div>
+          <h2 class="font-display text-lg font-bold text-white">Narration Studio &amp; Audio Sync</h2>
+          <p class="text-xs text-slate-400">Narration starts automatically with the local browser voice. Import a studio voiceover only if you want to replace it or include narration in the recording.</p>
+        </div>
+        <button id="btn-close-script" class="rounded-xl p-2 text-slate-400 transition hover:bg-white/10 hover:text-white">✕</button>
+      </div>
+
+      <!-- Audio Controls Banner -->
+      <div class="grid gap-3 border-b border-white/10 bg-slate-900/50 px-6 py-4 sm:grid-cols-2">
+        <label class="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-dashed border-cyan-400/45 bg-cyan-950/25 px-4 py-3 transition hover:border-cyan-300 hover:bg-cyan-950/40">
+          <div class="text-left">
+            <div class="text-xs font-semibold text-cyan-200">Import Narration Audio</div>
+            <div id="imported-audio-name" class="text-[11px] text-slate-400 truncate max-w-[180px]">No audio file loaded</div>
+          </div>
+          <span class="rounded-lg bg-cyan-500/20 px-2.5 py-1 text-[10px] font-bold uppercase text-cyan-300">Browse</span>
+          <input id="input-audio-file" type="file" accept="audio/*" class="hidden" />
+        </label>
+
+        <div class="flex items-center justify-between rounded-2xl border border-white/10 bg-slate-900/60 px-4 py-3">
+          <div>
+            <div class="text-xs font-semibold text-white">Automatic Browser Narration</div>
+            <div class="text-[11px] text-slate-400">Starts with playback • no upload required (not in video capture)</div>
+          </div>
+          <button id="btn-toggle-tts" aria-pressed="true" class="rounded-full bg-cyan-500 px-3.5 py-1.5 text-[11px] font-bold uppercase text-slate-950 transition">On</button>
+        </div>
+      </div>
+
+      <!-- Copy Full Script Toolbar -->
+      <div class="flex items-center justify-between px-6 py-2.5 bg-slate-950/40">
+        <span class="text-[11px] font-semibold uppercase tracking-widest text-amber-300">Full 7-Minute Narration Script</span>
+        <button id="btn-copy-script" class="rounded-lg bg-white/10 px-3 py-1 text-[11px] font-medium text-cyan-200 transition hover:bg-white/20">Copy Full Script</button>
+      </div>
+
+      <!-- Scrollable Script Lines -->
+      <div id="script-list" class="flex-1 space-y-2.5 overflow-y-auto px-6 py-4 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- Export Complete Modal -->
+  <div id="export-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4 backdrop-blur-md">
+    <div class="glass-hud w-full max-w-xl rounded-3xl p-6">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-emerald-300">Recording Ready</span>
+          <h2 id="export-title" class="mt-2 font-display text-xl font-bold text-white">Export Video</h2>
+        </div>
+        <button id="btn-close-export" class="rounded-xl p-1.5 text-slate-400 hover:bg-white/10 hover:text-white">✕</button>
+      </div>
+      <p id="export-description" class="mt-2 text-xs leading-relaxed text-slate-300"></p>
+      <div class="mt-4 flex flex-wrap gap-2">
+        <a id="download-video-link" download="polymorphism-3d-film.mp4" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-lg transition hover:brightness-110">
+          Download MP4
+        </a>
+        <span id="export-size-label" class="self-center font-mono-code text-xs text-slate-400"></span>
+      </div>
+      <div id="ffmpeg-workflow" class="mt-5 hidden rounded-2xl border border-white/10 bg-slate-950/80 p-4">
+        <div class="mb-2 flex items-center justify-between">
+          <span class="text-[10px] font-bold uppercase tracking-widest text-amber-300">FFmpeg → MP4 Workflow</span>
+          <button id="btn-copy-ffmpeg" class="text-[11px] font-medium text-cyan-300 hover:underline">Copy Command</button>
+        </div>
+        <pre id="ffmpeg-cmd" class="overflow-x-auto font-mono-code text-[11px] leading-relaxed text-emerald-300">ffmpeg -i polymorphism-3d-film.webm -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart polymorphism-3d-film.mp4</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Banner (no alert/confirm!) -->
+  <div id="toast-container" class="pointer-events-none fixed top-24 left-1/2 z-50 -translate-x-1/2 space-y-2"></div>
+
+  <!-- ============================================================================
+       CORE APPLICATION: MODULAR THREE.JS + GSAP CINEMATIC 3D FILM ENGINE
+       ============================================================================ -->
+  <script>
+  (() => {
+    'use strict';
+
+    /* =========================================================================
+       1. CONFIGURATION, SCENE STRUCTURE & COMPLETE ENGLISH NARRATION SCRIPT
+       Total Duration: 420.0s (7:00 exact)
+       ========================================================================= */
+    const TOTAL_DURATION = 420.0;
+
+    const SCENES = [
+      { id: 1, title: 'Cinematic Introduction',      start: 0,   end: 40,  env: 'classroom', color: '#0ea5e9' },
+      { id: 2, title: 'What Is Polymorphism?',       start: 40,  end: 90,  env: 'classroom', color: '#38bdf8' },
+      { id: 3, title: 'Inheritance & Parent Class',  start: 90,  end: 140, env: 'lab',       color: '#6366f1' },
+      { id: 4, title: 'Method Overriding',           start: 140, end: 200, env: 'lab',       color: '#a855f7' },
+      { id: 5, title: 'Runtime Polymorphism',        start: 200, end: 275, env: 'lab',       color: '#f59e0b' },
+      { id: 6, title: 'Complete Java Demo',          start: 275, end: 345, env: 'lab',       color: '#10b981' },
+      { id: 7, title: 'Real-World Applications',     start: 345, end: 390, env: 'city',      color: '#ec4899' },
+      { id: 8, title: 'Conclusion',                  start: 390, end: 420, env: 'classroom', color: '#facc15' }
+    ];
+
+    const LOCATION_BEATS = [
+      { id: 'campus', start: 0, end: 8, anchor: 0 },
+      { id: 'atrium', start: 8, end: 16, anchor: 0 },
+      { id: 'lectureHall', start: 16, end: 35, anchor: 0 },
+      { id: 'forest', start: 35, end: 75, anchor: 0 },
+      { id: 'computerLab', start: 75, end: 90, anchor: 0 },
+      { id: 'computerLab', start: 90, end: 112, anchor: 90 },
+      { id: 'researchLab', start: 112, end: 140, anchor: 90 },
+      { id: 'neighborhood', start: 140, end: 153, anchor: 90 },
+      { id: 'forest', start: 153, end: 200, anchor: 90 },
+      { id: 'simulation', start: 200, end: 277, anchor: 90 },
+      { id: 'dataCenter', start: 277, end: 345, anchor: 90 },
+      { id: 'metropolitanStreet', start: 345, end: 355, anchor: -90 },
+      { id: 'shoppingMall', start: 355, end: 363, anchor: -90 },
+      { id: 'bankingHall', start: 363, end: 371, anchor: -90 },
+      { id: 'factory', start: 371, end: 379, anchor: -90 },
+      { id: 'graphicsStudio', start: 379, end: 390, anchor: -90 },
+      { id: 'rooftop', start: 390, end: 420, anchor: 0 }
+    ];
+
+    const NARRATION_SEGMENTS = [
+      // SCENE 1: 0:00 - 0:40
+      { start: 0,     end: 10.5,  speaker: 'Narrator', text: 'Our journey begins on a modern university campus, where we will explore how objects can share an operation yet respond in different ways.' },
+      { start: 13.0,  end: 21.0,  speaker: 'Narrator', text: 'As we enter the university, consider a useful question: what if different objects could receive the same command and still behave in different ways?' },
+      { start: 21.8,  end: 28.5,  speaker: 'Narrator', text: 'Inside the lecture hall, this idea becomes our central question: how can one method call produce different behavior?' },
+      { start: 29.5,  end: 37.5,  speaker: 'Narrator', text: 'We will follow one method call from familiar real-world examples into the code, then watch the Java runtime choose the behavior.' },
+
+      // SCENE 2: 0:40 - 1:30
+      { start: 41.5,  end: 49.5,  speaker: 'Narrator', text: 'Polymorphism means “many forms.” In this demonstration, a dog, a cat, and a bird each respond to the same makeSound() request.' },
+      { start: 50.5,  end: 58.5,  speaker: 'Narrator', text: 'The caller needs only the shared operation. The dog barks, the cat meows, and the bird chirps.' },
+      { start: 59.5,  end: 66.5,  speaker: 'Narrator', text: 'The command stays the same while each object supplies its own response.' },
+      { start: 67.5,  end: 74.0,  speaker: 'Narrator', text: 'This separation lets one piece of code work with several kinds of objects without hard-coding every behavior.' },
+      { start: 75.0,  end: 87.5,  speaker: 'Narrator', text: 'As we leave the forest for the computer science laboratory, we will connect this example to Java classes, inheritance, and method overriding.' },
+
+      // SCENE 3: 1:30 - 2:20
+      { start: 92.0,  end: 100.5, speaker: 'Narrator', text: 'In the programming lab, begin with inheritance. Animal is the superclass; Dog, Cat, and Bird are more specific subclasses.' },
+      { start: 101.5, end: 111.0, speaker: 'Narrator', text: 'The superclass defines shared structure and a makeSound() method that subclasses inherit.' },
+      { start: 112.0, end: 122.0, speaker: 'Narrator', text: 'The extends keyword expresses an “is-a” relationship: a Dog is an Animal, as are a Cat and a Bird.' },
+      { start: 123.0, end: 132.5, speaker: 'Narrator', text: 'Inheritance provides a common type, so code can refer to each specific animal through the shared Animal abstraction.' },
+      { start: 133.2, end: 139.0, speaker: 'Narrator', text: 'To give each subclass its own sound, we override the inherited method.' },
+
+      // SCENE 4: 2:20 - 3:20
+      { start: 141.5, end: 150.5, speaker: 'Narrator', text: 'As we walk through a residential neighborhood, remember: overriding keeps a compatible method signature while allowing a subclass to specialize its behavior.' },
+      { start: 151.5, end: 162.5, speaker: 'Narrator', text: 'Dog uses @Override on makeSound() and prints “Bark.” The annotation asks the compiler to verify that the method really overrides one from its parent.' },
+      { start: 163.5, end: 175.0, speaker: 'Narrator', text: 'Cat overrides the same method to print “Meow.” Its signature is compatible, but its implementation is different.' },
+      { start: 176.0, end: 187.0, speaker: 'Narrator', text: 'Bird follows the same pattern and prints “Chirp.” One inherited method now has three specialized implementations.' },
+      { start: 188.0, end: 198.5, speaker: 'Narrator', text: 'The shared method name is the contract; the concrete object’s class provides the behavior.' },
+
+      // SCENE 5: 3:20 - 4:35
+      { start: 202.0, end: 211.5, speaker: 'Narrator', text: 'This is runtime polymorphism, also called dynamic method dispatch: Java selects an overridden instance method according to the object’s actual class.' },
+      { start: 212.5, end: 222.5, speaker: 'Narrator', text: 'Here, the declared reference type is Animal. That type controls which members are available through the variable.' },
+      { start: 223.5, end: 236.0, speaker: 'Narrator', text: 'When myAnimal refers to a Dog, calling makeSound() runs Dog’s implementation and prints “Bark.”' },
+      { start: 237.0, end: 250.0, speaker: 'Narrator', text: 'The same reference can refer to a Cat. The identical call now runs Cat’s implementation and prints “Meow.”' },
+      { start: 251.0, end: 263.5, speaker: 'Narrator', text: 'It can refer to a Bird as well, producing “Chirp” through Bird’s override.' },
+      { start: 264.5, end: 273.5, speaker: 'Narrator', text: 'The reference type remains Animal; the runtime object determines which overridden implementation executes.' },
+
+      // SCENE 6: 4:35 - 5:45
+      { start: 277.0, end: 286.0, speaker: 'Narrator', text: 'Here in the data center, let us assemble a complete Java example and follow how its calls are dispatched.' },
+      { start: 287.0, end: 298.0, speaker: 'Narrator', text: 'Animal supplies the superclass method, while Dog and Cat each override makeSound().' },
+      { start: 299.0, end: 312.0, speaker: 'Narrator', text: 'In main, both variables are declared as Animal references, but one is assigned a new Dog and the other a new Cat.' },
+      { start: 313.0, end: 325.0, speaker: 'Narrator', text: 'Calling animal1.makeSound() dispatches to Dog’s implementation and prints “Bark.”' },
+      { start: 326.0, end: 336.5, speaker: 'Narrator', text: 'Calling animal2.makeSound() dispatches to Cat’s implementation and prints “Meow.” The reference types match; the outputs differ.' },
+      { start: 337.2, end: 344.0, speaker: 'Narrator', text: 'For an overridden instance method, the Java runtime uses the object’s actual class to select the implementation.' },
+
+      // SCENE 7: 5:45 - 6:30
+      { start: 346.5, end: 356.0, speaker: 'Narrator', text: 'On this metropolitan street, different vehicles share a common role but move in distinct ways.' },
+      { start: 357.0, end: 367.0, speaker: 'Narrator', text: 'From a mall checkout to the banking hall, one payment interface can support card, digital-wallet, and bank-transfer implementations.' },
+      { start: 368.0, end: 377.5, speaker: 'Narrator', text: 'In the automotive factory, a shared vehicle operation can produce distinct behavior for a car, motorcycle, or truck.' },
+      { start: 378.5, end: 388.5, speaker: 'Narrator', text: 'Likewise, a renderer can call draw() on a circle, rectangle, or triangle. Polymorphism keeps client code flexible as implementations grow.' },
+
+      // SCENE 8: 6:30 - 7:00
+      { start: 392.0, end: 399.5, speaker: 'Narrator', text: 'One shared contract. Multiple implementations. Different behaviors.' },
+      { start: 400.5, end: 413.0, speaker: 'Narrator', text: 'Polymorphism allows different objects to respond to the same method call in their own specific ways. Combined with clear abstractions, it helps make Java programs flexible, reusable, and easier to extend.' },
+      { start: 413.8, end: 418.8, speaker: 'Narrator', text: 'That is polymorphism in Java: one consistent call, with the appropriate behavior selected for the object at runtime.' }
+    ];
+
+    /* =========================================================================
+       2. MATHEMATICAL & EASING UTILITIES (Deterministic)
+       ========================================================================= */
+    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const smoothstep = (edge0, edge1, x) => {
+      const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+      return t * t * (3 - 2 * t);
+    };
+    const easeInOutCubic = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    const easeOutQuart = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 4);
+    const easeOutBack = (t) => {
+      const c1 = 1.70158, c3 = c1 + 1;
+      const x = clamp(t, 0, 1);
+      return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+    };
+    const formatTime = (sec) => {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    };
+    // Deterministic pseudo-random helper
+    const hash = (n) => {
+      const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+      return x - Math.floor(x);
+    };
+
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        info: 'border-cyan-400/50 text-cyan-100 bg-slate-950/90',
+        success: 'border-emerald-400/50 text-emerald-100 bg-slate-950/90',
+        warn: 'border-amber-400/50 text-amber-100 bg-slate-950/90',
+        error: 'border-rose-400/50 text-rose-100 bg-slate-950/90'
+      };
+      el.className = `rounded-full border px-4 py-2 text-xs font-medium shadow-xl backdrop-blur-md transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        setTimeout(() => el.remove(), 350);
+      }, 3200);
+    }
+
+    /* =========================================================================
+       3. PROCEDURAL AUDIO ENGINE (Web Audio API + Recording Stream Capture)
+       Synthesizes ambient score, SFX, animal voices, and mixes imported narration!
+       ========================================================================= */
+    class AudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.musicGain = null;
+        this.sfxGain = null;
+        this.voiceGain = null;
+        this.destNode = null;
+        this.isInitialized = false;
+        this.muted = false;
+        this.volume = 0.78;
+        this.playbackRate = 1;
+        this.musicLoopTimer = null;
+        this.lastStepIndex = -1;
+
+        // Imported narration file element routed through Web Audio
+        this.narrationBuffer = null;
+        this.narrationSource = null;
+        this.narrationPlaying = false;
+        this.narrationOffset = 0;
+
+        // Optional browser speech preview
+        this.ttsEnabled = true;
+        this.lastSpokenIdx = -1;
+
+        // Edge-triggered sound cue tracking
+        this.firedCues = new Set();
+      }
+
+      init() {
+        if (this.isInitialized) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) {
+          showToast('Web Audio API unavailable in this browser.', 'warn');
+          return;
+        }
+        this.ctx = new AudioCtx();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = this.muted ? 0 : this.volume;
+
+        this.musicGain = this.ctx.createGain();
+        this.musicGain.gain.value = 0.16; // Subtle bed beneath narration
+
+        this.sfxGain = this.ctx.createGain();
+        this.sfxGain.gain.value = 0.36;
+
+        this.voiceGain = this.ctx.createGain();
+        this.voiceGain.gain.value = 0.98;
+
+        this.destNode = this.ctx.createMediaStreamDestination();
+
+        this.musicGain.connect(this.masterGain);
+        this.sfxGain.connect(this.masterGain);
+        this.voiceGain.connect(this.masterGain);
+
+        this.masterGain.connect(this.ctx.destination);
+        this.masterGain.connect(this.destNode);
+
+        this.isInitialized = true;
+      }
+
+      resume() {
+        if (!this.isInitialized) this.init();
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch((err) => {
+            showToast('Audio could not start: ' + err.message, 'error');
+          });
+        }
+      }
+
+      setVolume(val) {
+        this.volume = clamp(val, 0, 1);
+        if (this.masterGain && !this.muted) {
+          this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.05);
+        }
+      }
+
+      setMuted(m) {
+        this.muted = m;
+        if (this.masterGain) {
+          this.masterGain.gain.setTargetAtTime(m ? 0 : this.volume, this.ctx.currentTime, 0.05);
+        }
+        if (m && window.speechSynthesis) {
+          window.speechSynthesis.cancel();
+          this.lastSpokenIdx = -1;
+        }
+      }
+
+      setPlaybackRate(rate) {
+        this.playbackRate = clamp(rate, 0.25, 2);
+        if (this.narrationSource && this.ctx) {
+          this.narrationSource.playbackRate.setTargetAtTime(this.playbackRate, this.ctx.currentTime, 0.05);
+        }
+      }
+
+      getAudioStreamTracks() {
+        this.init();
+        return this.destNode ? this.destNode.stream.getAudioTracks() : [];
+      }
+
+      async loadNarrationFile(file) {
+        this.resume();
+        if (!this.ctx) {
+          showToast('Narration audio is unavailable in this browser.', 'error');
+          return false;
+        }
+        try {
+          const arr = await file.arrayBuffer();
+          this.narrationBuffer = await this.ctx.decodeAudioData(arr);
+          if (window.speechSynthesis) window.speechSynthesis.cancel();
+          this.lastSpokenIdx = -1;
+          showToast(`Loaded narration: ${file.name}`, 'success');
+          return true;
+        } catch (err) {
+          showToast('Unable to load narration audio: ' + err.message, 'error');
+          return false;
+        }
+      }
+
+      syncNarrationPlayback(filmTime, isPlaying) {
+        if (!this.isInitialized || !this.narrationBuffer) return;
+        if (!isPlaying) {
+          this.stopNarrationSource();
+          return;
+        }
+        if (!this.narrationPlaying) {
+          this.startNarrationAt(filmTime);
+        }
+      }
+
+      startNarrationAt(offsetSec) {
+        if (!this.narrationBuffer || !this.ctx) return;
+        this.stopNarrationSource();
+        if (offsetSec >= this.narrationBuffer.duration) return;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.narrationBuffer;
+        src.playbackRate.value = this.playbackRate;
+        src.connect(this.voiceGain);
+        src.start(0, Math.max(0, offsetSec));
+        this.narrationSource = src;
+        this.narrationPlaying = true;
+        src.onended = () => { this.narrationPlaying = false; };
+      }
+
+      stopNarrationSource() {
+        if (this.narrationSource) {
+          try { this.narrationSource.stop(); } catch (e) {}
+          this.narrationSource.disconnect();
+          this.narrationSource = null;
+        }
+        this.narrationPlaying = false;
+      }
+
+      resetCues() {
+        this.firedCues.clear();
+        this.lastSpokenIdx = -1;
+        this.lastStepIndex = -1;
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+      }
+
+      // Soft cinematic ambient chord pulse synchronized to scene mood
+      tickScore(filmTime, sceneId, isPlaying) {
+        if (!this.isInitialized || !isPlaying || this.muted) return;
+        const beatStep = Math.floor(filmTime / 2.4);
+        if (beatStep === this.lastStepIndex) return;
+        this.lastStepIndex = beatStep;
+
+        const now = this.ctx.currentTime;
+        // Distinct harmonic palettes per scene environment
+        const chords = {
+          1: [110, 164.81, 220, 261.63],   // Am cinematic intro
+          2: [130.81, 164.81, 196, 246.94],// Cmaj7 wonder
+          3: [98, 146.83, 196, 246.94],    // G lab precision
+          4: [110, 130.81, 164.81, 246.94],// Am9 overriding
+          5: [146.83, 174.61, 220, 261.63],// Dm7 tension/dispatch
+          6: [130.81, 196, 246.94, 293.66],// Cmaj9 mastery
+          7: [164.81, 196, 246.94, 329.63],// Em7 futuristic city
+          8: [130.81, 164.81, 196, 329.63] // Warm finale C major
+        };
+        const notes = chords[sceneId] || chords[1];
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(680, now);
+        filter.frequency.linearRampToValueAtTime(340, now + 2.3);
+        filter.connect(this.musicGain);
+
+        notes.forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = i === 0 ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(freq * (beatStep % 2 === 1 && i === 3 ? 1.122 : 1), now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(i === 0 ? 0.24 : 0.12, now + 0.55);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.55);
+          osc.connect(gain);
+          gain.connect(filter);
+          osc.start(now);
+          osc.stop(now + 2.65);
+        });
+      }
+
+      // Edge-triggered sound effect scheduler
+      triggerCue(key, type) {
+        if (!this.isInitialized || this.muted || this.firedCues.has(key)) return;
+        this.firedCues.add(key);
+        const now = this.ctx.currentTime;
+
+        if (type === 'hologram') {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(280, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.35);
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(0.28, now + 0.06);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+          osc.connect(g); g.connect(this.sfxGain);
+          osc.start(now); osc.stop(now + 0.6);
+        } else if (type === 'transition') {
+          const bufferSize = this.ctx.sampleRate * 0.6;
+          const buf = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buf;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(200, now);
+          filter.frequency.exponentialRampToValueAtTime(1400, now + 0.28);
+          filter.frequency.exponentialRampToValueAtTime(260, now + 0.58);
+          filter.Q.value = 1.6;
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(0.32, now + 0.14);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+          noise.connect(filter); filter.connect(g); g.connect(this.sfxGain);
+          noise.start(now);
+        } else if (type === 'tick') {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(1240, now);
+          osc.frequency.exponentialRampToValueAtTime(620, now + 0.07);
+          g.gain.setValueAtTime(0.16, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.connect(g); g.connect(this.sfxGain);
+          osc.start(now); osc.stop(now + 0.1);
+        } else if (type === 'bark') {
+          // Two-part synthesized dog bark
+          [0, 0.24].forEach((delay, idx) => {
+            const t = now + delay;
+            const osc = this.ctx.createOscillator();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(idx === 0 ? 290 : 320, t);
+            osc.frequency.exponentialRampToValueAtTime(120, t + 0.14);
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(680, t);
+            filter.Q.value = 2.0;
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(0.001, t);
+            g.gain.linearRampToValueAtTime(0.55, t + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+            osc.connect(filter); filter.connect(g); g.connect(this.sfxGain);
+            osc.start(t); osc.stop(t + 0.18);
+          });
+        } else if (type === 'meow') {
+          const osc = this.ctx.createOscillator();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(480, now);
+          osc.frequency.linearRampToValueAtTime(790, now + 0.18);
+          osc.frequency.linearRampToValueAtTime(410, now + 0.56);
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(900, now);
+          filter.frequency.linearRampToValueAtTime(1850, now + 0.2);
+          filter.frequency.linearRampToValueAtTime(820, now + 0.55);
+          filter.Q.value = 3.2;
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(0.32, now + 0.1);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+          osc.connect(filter); filter.connect(g); g.connect(this.sfxGain);
+          osc.start(now); osc.stop(now + 0.62);
+        } else if (type === 'chirp') {
+          [0, 0.14, 0.29].forEach((d, i) => {
+            const t = now + d;
+            const osc = this.ctx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(2100 + i * 240, t);
+            osc.frequency.exponentialRampToValueAtTime(3850 + i * 180, t + 0.05);
+            osc.frequency.exponentialRampToValueAtTime(2300, t + 0.1);
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(0.001, t);
+            g.gain.linearRampToValueAtTime(0.24, t + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+            osc.connect(g); g.connect(this.sfxGain);
+            osc.start(t); osc.stop(t + 0.12);
+          });
+        }
+      }
+
+      handleTTS(activeIdx, seg, isPlaying) {
+        if (!this.ttsEnabled || !isPlaying || this.muted || this.narrationBuffer) return;
+        if (!('speechSynthesis' in window)) return;
+        if (activeIdx === -1 || activeIdx === this.lastSpokenIdx) return;
+        this.lastSpokenIdx = activeIdx;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(seg.text);
+        u.rate = 0.96 * this.playbackRate;
+        u.pitch = 0.92;
+        u.volume = this.volume;
+        const voices = window.speechSynthesis.getVoices();
+        const eng = voices.find(v => /en(-|_)US|en(-|_)GB/i.test(v.lang) && /natural|google|samantha|daniel|alex/i.test(v.name)) || voices.find(v => v.lang.startsWith('en'));
+        if (eng) u.voice = eng;
+        window.speechSynthesis.speak(u);
+      }
+    }
+
+    /* =========================================================================
+       4. PROCEDURAL TEXTURE & HOLOGRAPHIC PANEL FOUNDRY
+       ========================================================================= */
+    class TextureFactory {
+      static createFloorTileTexture(accent = '#0ea5e9', bg = '#080e1c') {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, 512, 512);
+        // Subtle architectural surface noise
+        for (let i = 0; i < 1600; i++) {
+          ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.02})`;
+          ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+        }
+        // Grid seams
+        ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(2, 2, 508, 508);
+        ctx.beginPath();
+        ctx.moveTo(256, 0); ctx.lineTo(256, 512);
+        ctx.moveTo(0, 256); ctx.lineTo(512, 256);
+        ctx.stroke();
+        // Faint cyan micro-nodes
+        ctx.strokeStyle = accent;
+        ctx.globalAlpha = 0.22;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(18, 18, 476, 476);
+        ctx.globalAlpha = 0.35;
+        ctx.fillStyle = accent;
+        ctx.beginPath(); ctx.arc(256, 256, 4, 0, Math.PI * 2); ctx.fill();
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(16, 16);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      static createGlowSprite(color = '#38bdf8') {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+        g.addColorStop(0, '#ffffff');
+        g.addColorStop(0.22, color);
+        g.addColorStop(0.55, color + '44');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 128, 128);
+        const tex = new THREE.CanvasTexture(c);
+        return tex;
+      }
+
+      static createBeamTexture() {
+        const c = document.createElement('canvas');
+        c.width = 64; c.height = 256;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 0, 256);
+        g.addColorStop(0, 'rgba(56,189,248,0.0)');
+        g.addColorStop(0.25, 'rgba(56,189,248,0.22)');
+        g.addColorStop(0.85, 'rgba(56,189,248,0.07)');
+        g.addColorStop(1, 'rgba(56,189,248,0.0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 64, 256);
+        return new THREE.CanvasTexture(c);
+      }
+
+      static createBuildingWindowsTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#070c1a';
+        ctx.fillRect(0, 0, 256, 512);
+        for (let y = 12; y < 500; y += 22) {
+          for (let x = 10; x < 246; x += 26) {
+            const lit = Math.random();
+            if (lit > 0.35) {
+              ctx.fillStyle = lit > 0.85 ? '#fbbf24' : lit > 0.65 ? '#38bdf8' : '#1e3a5f';
+              ctx.globalAlpha = lit > 0.65 ? 0.78 : 0.4;
+              ctx.fillRect(x, y, 16, 10);
+            }
+          }
+        }
+        ctx.globalAlpha = 1;
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      static createSignTexture(text, sub = '', color = '#38bdf8', width = 1024, height = 220) {
+        const c = document.createElement('canvas');
+        c.width = width; c.height = height;
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, width, height);
+        // Subtle pill frame
+        ctx.fillStyle = 'rgba(4, 12, 28, 0.72)';
+        roundRect(ctx, 10, 10, width - 20, height - 20, 28);
+        ctx.fill();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 18;
+        ctx.fillStyle = '#ffffff';
+        const maxTextWidth = width - 64;
+        const fitFont = (value, baseSize, weight, family) => {
+          ctx.font = `${weight} ${baseSize}px ${family}`;
+          const measuredWidth = ctx.measureText(value).width;
+          const fittedSize = measuredWidth > maxTextWidth
+            ? Math.floor(baseSize * maxTextWidth / measuredWidth)
+            : baseSize;
+          return `${weight} ${fittedSize}px ${family}`;
+        };
+        ctx.font = fitFont(text, Math.round(height * 0.32), 700, '"Space Grotesk", sans-serif');
+        ctx.fillText(text, width / 2, sub ? height * 0.41 : height * 0.52, maxTextWidth);
+        if (sub) {
+          ctx.shadowBlur = 8;
+          ctx.fillStyle = color;
+          ctx.font = fitFont(sub, Math.round(height * 0.14), 600, '"JetBrains Mono", monospace');
+          ctx.fillText(sub, width / 2, height * 0.73, maxTextWidth);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    /* Dynamic Holographic Code & Presentation Panel (CanvasTexture dirty-checked!) */
+    class HologramDisplay {
+      constructor(widthM = 8, heightM = 4.5, cw = 1280, ch = 720) {
+        this.canvas = document.createElement('canvas');
+        this.canvas.width = cw;
+        this.canvas.height = ch;
+        this.ctx = this.canvas.getContext('2d');
+        this.texture = new THREE.CanvasTexture(this.canvas);
+        this.texture.encoding = THREE.sRGBEncoding;
+        this.texture.minFilter = THREE.LinearFilter;
+        this.lastKey = '';
+
+        this.group = new THREE.Group();
+        const geo = new THREE.PlaneGeometry(widthM, heightM);
+        this.mat = new THREE.MeshBasicMaterial({
+          map: this.texture,
+          transparent: true,
+          opacity: 0.96,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        this.screen = new THREE.Mesh(geo, this.mat);
+        this.group.add(this.screen);
+
+        // Sleek chamfered glowing rim bezel around hologram
+        const edgeGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(widthM + 0.14, heightM + 0.14, 0.04));
+        this.frame = new THREE.LineSegments(edgeGeo, new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 }));
+        this.group.add(this.frame);
+
+        // Corner accent brackets
+        const bracketGeo = new THREE.BoxGeometry(0.45, 0.06, 0.06);
+        const bracketMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+        [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sy]) => {
+          const b = new THREE.Mesh(bracketGeo, bracketMat);
+          b.position.set(sx * (widthM / 2 - 0.15), sy * (heightM / 2 + 0.07), 0.02);
+          this.group.add(b);
+        });
+      }
+
+      setBorderColor(hex) {
+        this.frame.material.color.set(hex);
+      }
+
+      // Draw stylish dark-glass backdrop with scanlines
+      drawBackdrop(title, badge = '', accent = '#38bdf8') {
+        const ctx = this.ctx, W = this.canvas.width, H = this.canvas.height;
+        ctx.clearRect(0, 0, W, H);
+        const grad = ctx.createLinearGradient(0, 0, W, H);
+        grad.addColorStop(0, 'rgba(4, 12, 28, 0.90)');
+        grad.addColorStop(1, 'rgba(7, 22, 46, 0.84)');
+        ctx.fillStyle = grad;
+        roundRect(ctx, 12, 12, W - 24, H - 24, 28);
+        ctx.fill();
+
+        // Scanline texture
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.03)';
+        for (let y = 20; y < H - 20; y += 6) ctx.fillRect(16, y, W - 32, 2);
+
+        // Inner glow border
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 3;
+        roundRect(ctx, 14, 14, W - 28, H - 28, 28);
+        ctx.stroke();
+
+        // Header strip
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+        roundRect(ctx, 28, 28, W - 56, 74, 16);
+        ctx.fill();
+        // Window dots
+        ['#f43f5e', '#f59e0b', '#10b981'].forEach((col, i) => {
+          ctx.fillStyle = col;
+          ctx.beginPath(); ctx.arc(62 + i * 24, 65, 7, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '600 28px "Space Grotesk", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(title, 150, 65);
+
+        if (badge) {
+          ctx.font = '700 20px "JetBrains Mono", monospace';
+          const tw = ctx.measureText(badge).width + 36;
+          ctx.fillStyle = accent + '30';
+          roundRect(ctx, W - 46 - tw, 44, tw, 42, 12);
+          ctx.fill();
+          ctx.strokeStyle = accent;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = '#f8fafc';
+          ctx.textAlign = 'center';
+          ctx.fillText(badge, W - 46 - tw / 2, 65);
+        }
+      }
+
+      // Syntax-highlight a Java line cleanly on canvas
+      drawJavaLine(text, x, y, fontSize, isOverrideHighlight = false) {
+        const ctx = this.ctx;
+        ctx.font = `500 ${fontSize}px "JetBrains Mono", monospace`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        const keywords = /\b(class|extends|public|static|void|new|return|interface|implements)\b/g;
+        const types = /\b(Animal|Dog|Cat|Bird|Main|String|System)\b/g;
+        // Tokenize preserving strings, annotations, keywords, types
+        const tokens = text.split(/("[^"]*"|@Override|\b(?:class|extends|public|static|void|new|Animal|Dog|Cat|Bird|Main|String|System|println|out|makeSound|args|animal1|animal2|myAnimal|main)\b)/g);
+        let cx = x;
+        for (const tok of tokens) {
+          if (!tok) continue;
+          if (tok.startsWith('"')) ctx.fillStyle = '#86efac';
+          else if (tok === '@Override') ctx.fillStyle = isOverrideHighlight ? '#fde047' : '#f59e0b';
+          else if (keywords.test(tok)) { keywords.lastIndex = 0; ctx.fillStyle = '#38bdf8'; }
+          else if (types.test(tok)) { types.lastIndex = 0; ctx.fillStyle = '#facc15'; }
+          else if (tok === 'makeSound' || tok === 'println' || tok === 'main') ctx.fillStyle = '#67e8f9';
+          else if (tok === 'myAnimal' || tok === 'animal1' || tok === 'animal2') ctx.fillStyle = '#c4b5fd';
+          else ctx.fillStyle = '#e2e8f0';
+          ctx.fillText(tok, cx, y);
+          cx += ctx.measureText(tok).width;
+        }
+      }
+
+      renderCode(key, title, badge, lines, options = {}) {
+        if (this.lastKey === key) return;
+        this.lastKey = key;
+        const accent = options.accent || '#38bdf8';
+        this.setBorderColor(accent);
+        this.drawBackdrop(title, badge, accent);
+        const ctx = this.ctx, W = this.canvas.width, H = this.canvas.height;
+        const startY = options.startY || 142;
+        const lineH = options.lineH || 40;
+        const fontSize = options.fontSize || 27;
+        const activeLines = options.activeLines || [];
+        const visibleCount = options.visibleCount !== undefined ? options.visibleCount : lines.length;
+        const consoleOutput = options.consoleOutput || [];
+        const note = options.note || '';
+
+        for (let i = 0; i < Math.min(lines.length, visibleCount); i++) {
+          const y = startY + i * lineH;
+          if (activeLines.includes(i)) {
+            ctx.fillStyle = options.highlightColor || 'rgba(245, 158, 11, 0.22)';
+            roundRect(ctx, 40, y - lineH * 0.44, W - 80, lineH * 0.88, 10);
+            ctx.fill();
+            ctx.fillStyle = options.accent || '#f59e0b';
+            ctx.fillRect(40, y - lineH * 0.42, 6, lineH * 0.84);
+          }
+          // Line number
+          ctx.font = `400 ${Math.round(fontSize * 0.78)}px "JetBrains Mono", monospace`;
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+          ctx.textAlign = 'right';
+          ctx.fillText(String(i + 1), 98, y);
+
+          this.drawJavaLine(lines[i], 122, y, fontSize, activeLines.includes(i));
+        }
+
+        if (consoleOutput.length > 0) {
+          const cy = H - 156;
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.88)';
+          roundRect(ctx, 42, cy, W - 84, 122, 16);
+          ctx.fill();
+          ctx.strokeStyle = '#10b981';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = '#10b981';
+          ctx.font = '700 18px "JetBrains Mono", monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText('> CONSOLE OUTPUT', 66, cy + 28);
+          consoleOutput.forEach((out, idx) => {
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = '600 28px "JetBrains Mono", monospace';
+            ctx.fillText(out, 74, cy + 68 + idx * 34);
+          });
+        } else if (note) {
+          const ny = H - 96;
+          ctx.fillStyle = 'rgba(14, 165, 233, 0.14)';
+          roundRect(ctx, 42, ny, W - 84, 60, 14);
+          ctx.fill();
+          ctx.strokeStyle = accent + '88';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = '600 24px "Space Grotesk", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(note, W / 2, ny + 32);
+        }
+
+        this.texture.needsUpdate = true;
+      }
+
+      renderBanner(key, mainTitle, subtitle, footer = '', accent = '#38bdf8') {
+        if (this.lastKey === key) return;
+        this.lastKey = key;
+        this.setBorderColor(accent);
+        const ctx = this.ctx, W = this.canvas.width, H = this.canvas.height;
+        ctx.clearRect(0, 0, W, H);
+        const grad = ctx.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, W * 0.62);
+        grad.addColorStop(0, 'rgba(14, 116, 144, 0.36)');
+        grad.addColorStop(0.65, 'rgba(4, 12, 28, 0.85)');
+        grad.addColorStop(1, 'rgba(2, 6, 18, 0.92)');
+        ctx.fillStyle = grad;
+        roundRect(ctx, 16, 16, W - 32, H - 32, 34);
+        ctx.fill();
+
+        // Corner grid ticks
+        ctx.strokeStyle = accent + '88';
+        ctx.lineWidth = 3;
+        roundRect(ctx, 18, 18, W - 36, H - 36, 34);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.04)';
+        for (let y = 26; y < H - 26; y += 8) ctx.fillRect(24, y, W - 48, 2);
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = accent;
+        ctx.shadowBlur = 28;
+        ctx.fillStyle = '#ffffff';
+        const compact = H < 320;
+        const fitFont = (text, size, maxWidth, weight, family) => {
+          ctx.font = `${weight} ${size}px ${family}`;
+          const measuredWidth = ctx.measureText(text).width;
+          const fittedSize = measuredWidth > maxWidth
+            ? Math.max(12, Math.floor(size * maxWidth / measuredWidth))
+            : size;
+          return `${weight} ${fittedSize}px ${family}`;
+        };
+        const titleMaxWidth = W - 88;
+        ctx.font = fitFont(mainTitle, compact ? Math.min(56, H * 0.28) : 84, titleMaxWidth, 700, '"Space Grotesk", sans-serif');
+        ctx.fillText(mainTitle, W / 2, compact ? H * 0.35 : H * 0.42, titleMaxWidth);
+        ctx.shadowBlur = 0;
+
+        if (subtitle) {
+          ctx.fillStyle = '#fde047';
+          const subtitleMaxWidth = W - 72;
+          ctx.font = fitFont(subtitle, compact ? Math.min(26, H * 0.12) : 34, subtitleMaxWidth, 600, '"JetBrains Mono", monospace');
+          ctx.fillText(subtitle, W / 2, compact ? H * 0.70 : H * 0.60, subtitleMaxWidth);
+        }
+        if (footer) {
+          ctx.fillStyle = '#cbd5e1';
+          const footerMaxWidth = W - 72;
+          ctx.font = fitFont(footer, compact ? Math.min(20, H * 0.1) : 26, footerMaxWidth, 500, '"Inter", sans-serif');
+          ctx.fillText(footer, W / 2, compact ? H * 0.89 : H * 0.77, footerMaxWidth);
+        }
+        this.texture.needsUpdate = true;
+      }
+    }
+
+    /* =========================================================================
+       5. ARTICULATED 3D CHARACTER FACTORY WITH THREE.JS AnimationMixer
+       Visible character: The Narrator. Supporting demonstrations remain visual subjects.
+       ========================================================================= */
+    function createLimb(radiusTop, radiusBottom, length, mat) {
+      const group = new THREE.Group();
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(radiusTop, radiusBottom, length, 14), mat);
+      cyl.position.y = -length / 2;
+      cyl.castShadow = true;
+      group.add(cyl);
+      const topCap = new THREE.Mesh(new THREE.SphereGeometry(radiusTop, 12, 10), mat);
+      group.add(topCap);
+      const botCap = new THREE.Mesh(new THREE.SphereGeometry(radiusBottom, 12, 10), mat);
+      botCap.position.y = -length;
+      group.add(botCap);
+      return group;
+    }
+
+    class ArticulatedCharacter {
+      constructor(config) {
+        this.name = config.name;
+        this.isAI = !!config.isAI;
+        this.root = new THREE.Group();
+        this.root.name = config.name;
+        this.hips = new THREE.Group();
+        this.hips.position.y = config.hipHeight || 0.94;
+        this.root.add(this.hips);
+
+        const s = config.scale || 1;
+        this.root.scale.setScalar(s);
+
+        // Materials
+        if (this.isAI) {
+          this.bodyMat = new THREE.MeshPhongMaterial({
+            color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.75,
+            transparent: true, opacity: 0.48, shininess: 100
+          });
+          this.trimMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.92 });
+          this.skinMat = this.bodyMat;
+          this.pantMat = this.bodyMat;
+          this.shoeMat = this.trimMat;
+          this.hairMat = this.trimMat;
+        } else {
+          this.skinMat = new THREE.MeshStandardMaterial({ color: config.skinColor, roughness: 0.56, metalness: 0.05 });
+          this.bodyMat = new THREE.MeshStandardMaterial({ color: config.jacketColor, roughness: 0.52, metalness: 0.14 });
+          this.shirtMat = new THREE.MeshStandardMaterial({ color: config.shirtColor, roughness: 0.65, metalness: 0.05 });
+          this.pantMat = new THREE.MeshStandardMaterial({ color: config.pantColor, roughness: 0.68, metalness: 0.08 });
+          this.shoeMat = new THREE.MeshStandardMaterial({ color: config.shoeColor || 0x111827, roughness: 0.42, metalness: 0.25 });
+          this.hairMat = new THREE.MeshStandardMaterial({ color: config.hairColor, roughness: 0.72, metalness: 0.08 });
+          this.trimMat = new THREE.MeshStandardMaterial({ color: config.accentColor, emissive: config.accentColor, emissiveIntensity: 0.45, roughness: 0.3, metalness: 0.6 });
+        }
+
+        // Pelvis
+        const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.13, 0.17), this.pantMat);
+        pelvis.castShadow = !this.isAI;
+        this.hips.add(pelvis);
+
+        // Spine & Torso
+        this.spine = new THREE.Group();
+        this.spine.position.y = 0.07;
+        this.hips.add(this.spine);
+
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.145, 0.44, 16), this.bodyMat);
+        torso.scale.set(1.12, 1, 0.72);
+        torso.position.y = 0.24;
+        torso.castShadow = !this.isAI;
+        this.spine.add(torso);
+
+        if (!this.isAI) {
+          // Layered shirt front & futuristic lapel trim
+          const front = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.38, 0.05), this.shirtMat);
+          front.position.set(0, 0.24, 0.105);
+          this.spine.add(front);
+          const collarL = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.24, 0.035), this.trimMat);
+          collarL.position.set(-0.075, 0.32, 0.122); collarL.rotation.z = -0.22;
+          const collarR = collarL.clone();
+          collarR.position.x = 0.075; collarR.rotation.z = 0.22;
+          this.spine.add(collarL, collarR);
+          // Belt
+          const belt = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.045, 0.185), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.5 }));
+          belt.position.y = 0.02;
+          this.spine.add(belt);
+          const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.02), this.trimMat);
+          buckle.position.set(0, 0.02, 0.095);
+          this.spine.add(buckle);
+        } else {
+          // Glowing AI Chest Core + Orbiting Data Ring
+          this.aiCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.065, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 }));
+          this.aiCore.position.set(0, 0.29, 0.12);
+          this.spine.add(this.aiCore);
+          this.aiRing = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.012, 8, 48), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65 }));
+          this.aiRing.position.set(0, 0.24, 0);
+          this.aiRing.rotation.x = Math.PI / 2.2;
+          this.spine.add(this.aiRing);
+          const aiBaseRing = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.016, 8, 48), new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.7 }));
+          aiBaseRing.rotation.x = Math.PI / 2;
+          aiBaseRing.position.y = -0.82;
+          this.root.add(aiBaseRing);
+          this.aiBaseRing = aiBaseRing;
+        }
+
+        // Neck & Sculpted Head
+        this.neck = new THREE.Group();
+        this.neck.position.set(0, 0.47, 0);
+        this.spine.add(this.neck);
+        const neckCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.11, 12), this.skinMat);
+        neckCyl.position.y = 0.05;
+        this.neck.add(neckCyl);
+
+        this.head = new THREE.Group();
+        this.head.position.set(0, 0.14, 0);
+        this.neck.add(this.head);
+
+        const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.118, 18, 16), this.skinMat);
+        cranium.scale.set(0.92, 1.09, 0.98);
+        cranium.position.y = 0.05;
+        cranium.castShadow = !this.isAI;
+        this.head.add(cranium);
+
+        // Jawline taper
+        const jaw = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.055, 0.08, 12), this.skinMat);
+        jaw.position.set(0, -0.025, 0.02);
+        this.head.add(jaw);
+
+        // Ears
+        const earGeo = new THREE.SphereGeometry(0.024, 8, 8);
+        const earL = new THREE.Mesh(earGeo, this.skinMat); earL.scale.set(0.45, 1, 0.8); earL.position.set(-0.105, 0.045, 0);
+        const earR = earL.clone(); earR.position.x = 0.105;
+        this.head.add(earL, earR);
+
+        // Nose bridge
+        const nose = new THREE.Mesh(new THREE.ConeGeometry(0.017, 0.048, 8), this.skinMat);
+        nose.rotation.x = Math.PI * 0.48;
+        nose.position.set(0, 0.032, 0.118);
+        this.head.add(nose);
+
+        // Recognizable Eyes, Irises, Eyelids, Eyebrows
+        this.eyelids = [];
+        const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: this.isAI ? 0xe0f2fe : 0xf8fafc });
+        const irisMat = new THREE.MeshBasicMaterial({ color: this.isAI ? 0x22d3ee : config.eyeColor || 0x2c4a6b });
+        [-0.04, 0.04].forEach(ex => {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.017, 10, 8), eyeWhiteMat);
+          eye.position.set(ex, 0.058, 0.098);
+          this.head.add(eye);
+          if (!this.isAI) {
+            const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.009, 8, 8), irisMat);
+            pupil.position.set(ex, 0.058, 0.111);
+            this.head.add(pupil);
+            const brow = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.009, 0.012), this.hairMat);
+            brow.position.set(ex, 0.088, 0.103);
+            brow.rotation.z = ex < 0 ? 0.08 : -0.08;
+            this.head.add(brow);
+            const lid = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.022, 0.012), this.skinMat);
+            lid.position.set(ex, 0.072, 0.105);
+            lid.scale.y = 0.05;
+            this.head.add(lid);
+            this.eyelids.push(lid);
+          }
+        });
+
+        // Articulated Mouth (lip sync)
+        this.mouth = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.01, 0.015), new THREE.MeshBasicMaterial({ color: this.isAI ? 0x7dd3fc : 0x7f3d3b }));
+        this.mouth.position.set(0, -0.008, 0.103);
+        this.head.add(this.mouth);
+
+        // Distinct Hairstyles / Glasses / Halo
+        if (config.style === 'narrator') {
+          const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.122, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.56), this.hairMat);
+          hairCap.scale.set(0.95, 1.05, 1.0);
+          hairCap.position.set(0, 0.068, -0.01);
+          this.head.add(hairCap);
+          // Sleek silver side temples
+          const silver = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.6 });
+          [-0.095, 0.095].forEach(sx => {
+            const streak = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.06, 0.08), silver);
+            streak.position.set(sx, 0.06, -0.02);
+            this.head.add(streak);
+          });
+          // Futuristic thin glasses
+          const glassMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.85, roughness: 0.15, emissive: 0x0284c7, emissiveIntensity: 0.35 });
+          [-0.04, 0.04].forEach(gx => {
+            const rim = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.0038, 6, 18), glassMat);
+            rim.position.set(gx, 0.058, 0.114);
+            this.head.add(rim);
+          });
+          const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.004, 0.004), glassMat);
+          bridge.position.set(0, 0.061, 0.114);
+          this.head.add(bridge);
+          // Subtle beard/goatee
+          const beard = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.032, 0.03), this.hairMat);
+          beard.position.set(0, -0.038, 0.086);
+          this.head.add(beard);
+        } else if (config.style === 'student') {
+          const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), this.hairMat);
+          hairCap.position.set(0, 0.068, -0.005);
+          this.head.add(hairCap);
+          // Tousled modern tuft
+          const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.058, 0.09, 8), this.hairMat);
+          tuft.position.set(0.025, 0.155, 0.055);
+          tuft.rotation.x = 0.55;
+          tuft.rotation.z = -0.25;
+          this.head.add(tuft);
+        } else if (this.isAI) {
+          const halo = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.009, 8, 36), this.trimMat);
+          halo.rotation.x = Math.PI / 2;
+          halo.position.y = 0.16;
+          this.head.add(halo);
+          const visor = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.035, 0.03), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.78 }));
+          visor.position.set(0, 0.058, 0.10);
+          this.head.add(visor);
+        }
+
+        // Arms (Shoulder -> Upper -> Elbow -> Forearm -> Hand)
+        this.shoulderL = new THREE.Group(); this.shoulderL.position.set(-0.23, 0.40, 0);
+        this.shoulderR = new THREE.Group(); this.shoulderR.position.set(0.23, 0.40, 0);
+        this.spine.add(this.shoulderL, this.shoulderR);
+
+        this.upperArmL = createLimb(0.056, 0.047, 0.28, this.bodyMat);
+        this.upperArmR = createLimb(0.056, 0.047, 0.28, this.bodyMat);
+        this.shoulderL.add(this.upperArmL);
+        this.shoulderR.add(this.upperArmR);
+
+        this.elbowL = new THREE.Group(); this.elbowL.position.y = -0.28;
+        this.elbowR = new THREE.Group(); this.elbowR.position.y = -0.28;
+        this.upperArmL.add(this.elbowL);
+        this.upperArmR.add(this.elbowR);
+
+        this.forearmL = createLimb(0.044, 0.036, 0.26, this.isAI ? this.bodyMat : this.skinMat);
+        this.forearmR = createLimb(0.044, 0.036, 0.26, this.isAI ? this.bodyMat : this.skinMat);
+        if (!this.isAI) {
+          // Jacket sleeve covering half forearm
+          const sleeveL = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.043, 0.18, 12), this.bodyMat);
+          sleeveL.position.y = -0.09;
+          this.forearmL.add(sleeveL);
+          const sleeveR = sleeveL.clone();
+          this.forearmR.add(sleeveR);
+        }
+        this.elbowL.add(this.forearmL);
+        this.elbowR.add(this.forearmR);
+
+        // Sculpted Hands
+        const handGeo = new THREE.BoxGeometry(0.045, 0.085, 0.068);
+        this.handL = new THREE.Mesh(handGeo, this.skinMat); this.handL.position.y = -0.295;
+        this.handR = new THREE.Mesh(handGeo, this.skinMat); this.handR.position.y = -0.295;
+        this.forearmL.add(this.handL);
+        this.forearmR.add(this.handR);
+
+        // Legs (Hip -> Thigh -> Knee -> Shin -> Foot)
+        this.hipL = new THREE.Group(); this.hipL.position.set(-0.095, -0.05, 0);
+        this.hipR = new THREE.Group(); this.hipR.position.set(0.095, -0.05, 0);
+        this.hips.add(this.hipL, this.hipR);
+
+        this.thighL = createLimb(0.072, 0.056, 0.43, this.pantMat);
+        this.thighR = createLimb(0.072, 0.056, 0.43, this.pantMat);
+        this.hipL.add(this.thighL);
+        this.hipR.add(this.thighR);
+
+        this.kneeL = new THREE.Group(); this.kneeL.position.y = -0.43;
+        this.kneeR = new THREE.Group(); this.kneeR.position.y = -0.43;
+        this.thighL.add(this.kneeL);
+        this.thighR.add(this.kneeR);
+
+        this.shinL = createLimb(0.054, 0.040, 0.42, this.pantMat);
+        this.shinR = createLimb(0.054, 0.040, 0.42, this.pantMat);
+        this.kneeL.add(this.shinL);
+        this.kneeR.add(this.shinR);
+
+        // Sculpted Shoes
+        const shoeGeo = new THREE.BoxGeometry(0.095, 0.068, 0.21);
+        const footL = new THREE.Mesh(shoeGeo, this.shoeMat); footL.position.set(0, -0.43, 0.052); footL.castShadow = !this.isAI;
+        const footR = footL.clone();
+        this.shinL.add(footL);
+        this.shinR.add(footR);
+
+        // Name joints cleanly for Three.js AnimationMixer bindings
+        this.hips.name = 'hips';
+        this.spine.name = 'spine';
+        this.head.name = 'head';
+        this.shoulderL.name = 'shoulderL';
+        this.shoulderR.name = 'shoulderR';
+        this.elbowL.name = 'elbowL';
+        this.elbowR.name = 'elbowR';
+        this.hipL.name = 'hipL';
+        this.hipR.name = 'hipR';
+        this.kneeL.name = 'kneeL';
+        this.kneeR.name = 'kneeR';
+
+        // Build Genuine Three.js AnimationMixer + Keyframe Clips
+        this.mixer = new THREE.AnimationMixer(this.hips);
+        this.clips = this.buildAnimationClips();
+        this.actions = {};
+        Object.keys(this.clips).forEach(k => {
+          this.actions[k] = this.mixer.clipAction(this.clips[k]);
+        });
+        this.currentClip = '';
+        this.setOpacity(1);
+      }
+
+      buildAnimationClips() {
+        const makeTrack = (name, times, values) => new THREE.NumberKeyframeTrack(name, times, values);
+        const baseY = this.hips.position.y;
+
+        // 1. IDLE (gentle breathing & micro sway)
+        const idle = new THREE.AnimationClip('idle', 3.0, [
+          makeTrack('spine.rotation[x]', [0, 1.5, 3.0], [0.02, 0.045, 0.02]),
+          makeTrack('spine.rotation[y]', [0, 1.5, 3.0], [-0.03, 0.03, -0.03]),
+          makeTrack('shoulderL.rotation[z]', [0, 1.5, 3.0], [0.10, 0.14, 0.10]),
+          makeTrack('shoulderR.rotation[z]', [0, 1.5, 3.0], [-0.10, -0.14, -0.10]),
+          makeTrack('shoulderL.rotation[x]', [0, 1.5, 3.0], [0.05, 0.09, 0.05]),
+          makeTrack('shoulderR.rotation[x]', [0, 1.5, 3.0], [0.05, 0.09, 0.05]),
+          makeTrack('elbowL.rotation[x]', [0, 1.5, 3.0], [-0.18, -0.24, -0.18]),
+          makeTrack('elbowR.rotation[x]', [0, 1.5, 3.0], [-0.18, -0.24, -0.18]),
+          makeTrack('hips.position[y]', [0, 1.5, 3.0], [baseY, baseY + 0.015, baseY])
+        ]);
+
+        // 2. WALK (crisp bipedal stride cycle)
+        const walk = new THREE.AnimationClip('walk', 1.2, [
+          makeTrack('hips.position[y]', [0, 0.3, 0.6, 0.9, 1.2], [baseY, baseY + 0.035, baseY, baseY + 0.035, baseY]),
+          makeTrack('hips.rotation[y]', [0, 0.6, 1.2], [0.09, -0.09, 0.09]),
+          makeTrack('hipL.rotation[x]', [0, 0.3, 0.6, 0.9, 1.2], [-0.46, 0, 0.44, 0, -0.46]),
+          makeTrack('hipR.rotation[x]', [0, 0.3, 0.6, 0.9, 1.2], [0.44, 0, -0.46, 0, 0.44]),
+          makeTrack('kneeL.rotation[x]', [0, 0.3, 0.6, 0.9, 1.2], [0.08, 0.48, 0.25, 0.12, 0.08]),
+          makeTrack('kneeR.rotation[x]', [0, 0.3, 0.6, 0.9, 1.2], [0.25, 0.12, 0.08, 0.48, 0.25]),
+          makeTrack('shoulderL.rotation[x]', [0, 0.6, 1.2], [0.38, -0.36, 0.38]),
+          makeTrack('shoulderR.rotation[x]', [0, 0.6, 1.2], [-0.36, 0.38, -0.36]),
+          makeTrack('elbowL.rotation[x]', [0, 0.6, 1.2], [-0.32, -0.58, -0.32]),
+          makeTrack('elbowR.rotation[x]', [0, 0.6, 1.2], [-0.58, -0.32, -0.58]),
+          makeTrack('spine.rotation[x]', [0, 0.6, 1.2], [0.07, 0.07, 0.07])
+        ]);
+
+        // 3. TALK / EXPLAIN (expressive open-hand professor gestures)
+        const talk = new THREE.AnimationClip('talk', 2.8, [
+          makeTrack('spine.rotation[y]', [0, 0.7, 1.4, 2.1, 2.8], [0.04, -0.09, 0.06, -0.04, 0.04]),
+          makeTrack('shoulderL.rotation[x]', [0, 0.7, 1.4, 2.1, 2.8], [-0.45, -0.82, -0.55, -0.92, -0.45]),
+          makeTrack('shoulderR.rotation[x]', [0, 0.7, 1.4, 2.1, 2.8], [-0.78, -0.42, -0.95, -0.52, -0.78]),
+          makeTrack('shoulderL.rotation[z]', [0, 0.7, 1.4, 2.1, 2.8], [0.22, 0.35, 0.18, 0.30, 0.22]),
+          makeTrack('shoulderR.rotation[z]', [0, 0.7, 1.4, 2.1, 2.8], [-0.32, -0.18, -0.38, -0.22, -0.32]),
+          makeTrack('elbowL.rotation[x]', [0, 0.7, 1.4, 2.1, 2.8], [-0.85, -1.25, -0.72, -1.12, -0.85]),
+          makeTrack('elbowR.rotation[x]', [0, 0.7, 1.4, 2.1, 2.8], [-1.22, -0.76, -1.08, -0.88, -1.22]),
+          makeTrack('hips.position[y]', [0, 1.4, 2.8], [baseY, baseY + 0.02, baseY])
+        ]);
+
+        // 4. POINT (right arm raised toward hologram display / code)
+        const point = new THREE.AnimationClip('point', 2.4, [
+          makeTrack('shoulderR.rotation[x]', [0, 1.2, 2.4], [-1.32, -1.44, -1.32]),
+          makeTrack('shoulderR.rotation[z]', [0, 1.2, 2.4], [-0.18, -0.12, -0.18]),
+          makeTrack('elbowR.rotation[x]', [0, 1.2, 2.4], [-0.18, -0.08, -0.18]),
+          makeTrack('shoulderL.rotation[x]', [0, 1.2, 2.4], [-0.28, -0.35, -0.28]),
+          makeTrack('elbowL.rotation[x]', [0, 1.2, 2.4], [-0.72, -0.8, -0.72]),
+          makeTrack('spine.rotation[y]', [0, 1.2, 2.4], [-0.18, -0.22, -0.18])
+        ]);
+
+        // 5. SIT (seated at futuristic desk)
+        const sit = new THREE.AnimationClip('sit', 3.0, [
+          makeTrack('hips.position[y]', [0, 3.0], [baseY - 0.34, baseY - 0.34]),
+          makeTrack('hipL.rotation[x]', [0, 3.0], [-1.42, -1.42]),
+          makeTrack('hipR.rotation[x]', [0, 3.0], [-1.42, -1.42]),
+          makeTrack('kneeL.rotation[x]', [0, 3.0], [1.45, 1.45]),
+          makeTrack('kneeR.rotation[x]', [0, 3.0], [1.45, 1.45]),
+          makeTrack('shoulderL.rotation[x]', [0, 1.5, 3.0], [-0.62, -0.68, -0.62]),
+          makeTrack('shoulderR.rotation[x]', [0, 1.5, 3.0], [-0.64, -0.58, -0.64]),
+          makeTrack('elbowL.rotation[x]', [0, 1.5, 3.0], [-0.92, -0.85, -0.92]),
+          makeTrack('elbowR.rotation[x]', [0, 1.5, 3.0], [-0.88, -0.96, -0.88]),
+          makeTrack('spine.rotation[x]', [0, 1.5, 3.0], [0.06, 0.09, 0.06])
+        ]);
+
+        return { idle, walk, talk, point, sit };
+      }
+
+      setOpacity(val) {
+        if (!this.isAI) return;
+        const a = clamp(val, 0, 1);
+        this.root.visible = a > 0.02;
+        this.bodyMat.opacity = a * 0.52;
+        this.trimMat.opacity = a * 0.94;
+        if (this.aiCore) this.aiCore.material.opacity = a;
+        if (this.aiRing) this.aiRing.material.opacity = a * 0.72;
+        if (this.aiBaseRing) this.aiBaseRing.material.opacity = a * 0.75;
+      }
+
+      // Deterministic AnimationMixer evaluation at exact film timestamp
+      updatePose(state, globalTime, opts = {}) {
+        // Reset neutral leg rotations before applying clip so sit/walk transitions are crisp
+        this.hipL.rotation.set(0, 0, 0);
+        this.hipR.rotation.set(0, 0, 0);
+        this.kneeL.rotation.set(0, 0, 0);
+        this.kneeR.rotation.set(0, 0, 0);
+        this.hips.rotation.set(0, 0, 0);
+        this.spine.rotation.set(0, 0, 0);
+        this.shoulderL.rotation.set(0, 0, 0);
+        this.shoulderR.rotation.set(0, 0, 0);
+        this.elbowL.rotation.set(0, 0, 0);
+        this.elbowR.rotation.set(0, 0, 0);
+
+        const targetAction = this.actions[state] || this.actions.idle;
+        Object.keys(this.actions).forEach(k => {
+          const act = this.actions[k];
+          if (act === targetAction) {
+            act.enabled = true;
+            act.weight = 1;
+            act.play();
+          } else {
+            act.stop();
+          }
+        });
+        const clipLen = targetAction.getClip().duration;
+        this.mixer.setTime((globalTime * (opts.speed || 1)) % clipLen);
+
+        // Head look & micro expressive nods
+        const nod = opts.talking ? Math.sin(globalTime * 5.2) * 0.055 : Math.sin(globalTime * 1.1) * 0.02;
+        this.head.rotation.x = clamp((opts.headPitch || 0) + nod, -0.45, 0.45);
+        this.head.rotation.y = clamp((opts.headYaw || 0) + Math.sin(globalTime * 0.9) * 0.04, -0.75, 0.75);
+
+        // Deterministic Eye Blink
+        if (this.eyelids.length) {
+          const blinkPhase = (globalTime + (this.name === 'Unnamed student' ? 1.7 : 0.3)) % 3.9;
+          const closed = blinkPhase > 3.74 ? Math.sin(((blinkPhase - 3.74) / 0.16) * Math.PI) : 0;
+          this.eyelids.forEach(lid => { lid.scale.y = lerp(0.05, 1.0, closed); });
+        }
+
+        // Lip sync modulation while character speaks
+        const talkAmp = opts.talking ? (0.45 + 0.55 * Math.abs(Math.sin(globalTime * 14.5)) * Math.abs(Math.cos(globalTime * 6.3))) : 0.25;
+        this.mouth.scale.y = lerp(0.7, 2.8, talkAmp);
+
+        // Holographic AI floating rings & hover
+        if (this.isAI) {
+          this.aiRing.rotation.z = globalTime * 1.8;
+          this.aiRing.rotation.x = Math.PI / 2.2 + Math.sin(globalTime * 2) * 0.15;
+          this.aiCore.rotation.y = globalTime * 2.4;
+          this.aiCore.rotation.x = globalTime * 1.2;
+          this.aiBaseRing.rotation.z = -globalTime * 1.1;
+          this.hips.position.y += Math.sin(globalTime * 2.6) * 0.045;
+        }
+      }
+    }
+
+    /* =========================================================================
+       6. HOLOGRAPHIC 3D ANIMALS (Dog, Cat, Bird) WITH ANIMATED BEHAVIORS
+       ========================================================================= */
+    function createAnimalRig(type) {
+      const root = new THREE.Group();
+      const colors = { dog: 0xf59e0b, cat: 0xa855f7, bird: 0x22d3ee };
+      const col = colors[type];
+
+      const bodyMat = new THREE.MeshPhongMaterial({
+        color: col, emissive: col, emissiveIntensity: 0.42,
+        transparent: true, opacity: 0.78, shininess: 90
+      });
+      const wireMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.42 });
+
+      const addMesh = (geo, parent, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => {
+        const m = new THREE.Mesh(geo, bodyMat);
+        m.position.set(x, y, z);
+        m.rotation.set(rx, ry, rz);
+        const w = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 22), wireMat);
+        m.add(w);
+        parent.add(m);
+        return m;
+      };
+
+      const bodyGroup = new THREE.Group();
+      root.add(bodyGroup);
+
+      // Glowing pedestal emitter disc + soundwave pulse ring
+      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.72, 0.12, 32), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.25, metalness: 0.8 }));
+      ped.position.y = 0.06;
+      root.add(ped);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.02, 8, 48), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9 }));
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.13;
+      root.add(ring);
+
+      const waveRings = [];
+      for (let i = 0; i < 3; i++) {
+        const wr = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.015, 8, 36), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0 }));
+        wr.position.y = 0.85;
+        root.add(wr);
+        waveRings.push(wr);
+      }
+
+      // Floating sound label billboard above animal
+      const labelText = type === 'dog' ? 'Bark!' : type === 'cat' ? 'Meow~' : 'Chirp!';
+      const badgeTex = TextureFactory.createSignTexture(labelText, type.toUpperCase() + '.makeSound()', '#' + col.toString(16).padStart(6, '0'), 512, 148);
+      const badge = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.34), new THREE.MeshBasicMaterial({ map: badgeTex, transparent: true, opacity: 0, depthWrite: false }));
+      badge.position.y = 1.62;
+      root.add(badge);
+
+      const parts = { bodyGroup, ring, waveRings, badge, bodyMat, wireMat };
+
+      if (type === 'dog') {
+        bodyGroup.position.y = 0.52;
+        addMesh(new THREE.BoxGeometry(0.36, 0.34, 0.72), bodyGroup, 0, 0.1, 0);
+        // Chest fluff
+        addMesh(new THREE.BoxGeometry(0.4, 0.32, 0.24), bodyGroup, 0, 0.13, 0.28);
+        // Head + snout + floppy ears
+        const head = new THREE.Group(); head.position.set(0, 0.34, 0.38); bodyGroup.add(head);
+        addMesh(new THREE.BoxGeometry(0.30, 0.28, 0.30), head, 0, 0.08, 0.05);
+        addMesh(new THREE.BoxGeometry(0.16, 0.12, 0.20), head, 0, 0.01, 0.24);
+        const jaw = addMesh(new THREE.BoxGeometry(0.14, 0.06, 0.16), head, 0, -0.06, 0.20);
+        addMesh(new THREE.BoxGeometry(0.08, 0.22, 0.14), head, -0.17, 0.05, 0.02, 0, 0, 0.25);
+        addMesh(new THREE.BoxGeometry(0.08, 0.22, 0.14), head, 0.17, 0.05, 0.02, 0, 0, -0.25);
+        // Wagging tail
+        const tail = new THREE.Group(); tail.position.set(0, 0.22, -0.36); bodyGroup.add(tail);
+        addMesh(new THREE.CylinderGeometry(0.032, 0.045, 0.36, 8), tail, 0, 0.16, -0.08, -0.65, 0, 0);
+        // 4 legs
+        const legs = [];
+        [[-0.12, 0.24], [0.12, 0.24], [-0.12, -0.24], [0.12, -0.24]].forEach(([lx, lz]) => {
+          const leg = addMesh(new THREE.CylinderGeometry(0.052, 0.042, 0.38, 10), bodyGroup, lx, -0.2, lz);
+          legs.push(leg);
+        });
+        parts.head = head; parts.jaw = jaw; parts.tail = tail; parts.legs = legs;
+      } else if (type === 'cat') {
+        bodyGroup.position.y = 0.44;
+        addMesh(new THREE.BoxGeometry(0.26, 0.24, 0.62), bodyGroup, 0, 0.08, 0);
+        const head = new THREE.Group(); head.position.set(0, 0.28, 0.32); bodyGroup.add(head);
+        addMesh(new THREE.SphereGeometry(0.15, 14, 12), head, 0, 0.05, 0.02);
+        // Pointed triangular ears
+        addMesh(new THREE.ConeGeometry(0.052, 0.12, 4), head, -0.09, 0.19, 0.01, 0, 0, 0.22);
+        addMesh(new THREE.ConeGeometry(0.052, 0.12, 4), head, 0.09, 0.19, 0.01, 0, 0, -0.22);
+        // Graceful S-curved tail
+        const tail = new THREE.Group(); tail.position.set(0, 0.18, -0.3); bodyGroup.add(tail);
+        addMesh(new THREE.CylinderGeometry(0.025, 0.032, 0.48, 8), tail, 0, 0.22, -0.1, -0.45, 0, 0);
+        addMesh(new THREE.SphereGeometry(0.03, 8, 8), tail, 0, 0.45, -0.2);
+        const legs = [];
+        [[-0.085, 0.22], [0.085, 0.22], [-0.085, -0.22], [0.085, -0.22]].forEach(([lx, lz]) => {
+          const leg = addMesh(new THREE.CylinderGeometry(0.036, 0.028, 0.36, 10), bodyGroup, lx, -0.18, lz);
+          legs.push(leg);
+        });
+        parts.head = head; parts.tail = tail; parts.legs = legs;
+      } else {
+        bodyGroup.position.y = 0.85;
+        const body = addMesh(new THREE.SphereGeometry(0.18, 16, 14), bodyGroup, 0, 0, 0);
+        body.scale.set(0.82, 0.85, 1.38);
+        const head = new THREE.Group(); head.position.set(0, 0.16, 0.22); bodyGroup.add(head);
+        addMesh(new THREE.SphereGeometry(0.11, 14, 12), head, 0, 0, 0);
+        // Beak
+        addMesh(new THREE.ConeGeometry(0.04, 0.16, 8), head, 0, -0.01, 0.15, Math.PI / 2, 0, 0);
+        // Crest
+        addMesh(new THREE.ConeGeometry(0.032, 0.11, 6), head, 0, 0.12, -0.03, -0.5, 0, 0);
+        // Tail fan
+        addMesh(new THREE.BoxGeometry(0.24, 0.02, 0.32), bodyGroup, 0, -0.04, -0.32, 0.25, 0, 0);
+        // Articulated wings
+        const wingL = new THREE.Group(); wingL.position.set(-0.14, 0.06, 0.02); bodyGroup.add(wingL);
+        addMesh(new THREE.BoxGeometry(0.56, 0.026, 0.24), wingL, -0.26, 0, -0.02);
+        const wingR = new THREE.Group(); wingR.position.set(0.14, 0.06, 0.02); bodyGroup.add(wingR);
+        addMesh(new THREE.BoxGeometry(0.56, 0.026, 0.24), wingR, 0.26, 0, -0.02);
+        parts.head = head; parts.wingL = wingL; parts.wingR = wingR;
+      }
+
+      function update(globalTime, activeAmt = 0, visibleAmt = 1, camera = null) {
+        const v = clamp(visibleAmt, 0, 1);
+        root.visible = v > 0.02;
+        if (!root.visible) return;
+        root.scale.setScalar(easeOutBack(v));
+
+        // Glow pulse when active (performing makeSound)
+        bodyMat.emissiveIntensity = lerp(0.32, 1.35, activeAmt);
+        bodyMat.opacity = lerp(0.65, 0.96, activeAmt) * v;
+        ring.scale.setScalar(1 + activeAmt * 0.18 + Math.sin(globalTime * 4) * 0.04);
+
+        // Animate radial soundwaves & floating badge
+        waveRings.forEach((wr, i) => {
+          if (activeAmt > 0.1) {
+            const p = (globalTime * 1.9 + i * 0.33) % 1;
+            wr.scale.setScalar(0.6 + p * 2.9);
+            wr.material.opacity = (1 - p) * activeAmt * 0.95;
+            if (camera) wr.lookAt(camera.position);
+          } else {
+            wr.material.opacity = 0;
+          }
+        });
+        badge.material.opacity = activeAmt;
+        badge.position.y = 1.55 + activeAmt * 0.18 + Math.sin(globalTime * 3) * 0.04;
+        if (camera) badge.lookAt(camera.position);
+
+        if (type === 'dog') {
+          parts.tail.rotation.z = Math.sin(globalTime * (activeAmt > 0.2 ? 18 : 6)) * 0.55;
+          parts.bodyGroup.position.y = 0.52 + (activeAmt > 0.2 ? Math.abs(Math.sin(globalTime * 9)) * 0.18 : Math.sin(globalTime * 2) * 0.02);
+          parts.head.rotation.x = activeAmt > 0.2 ? -0.18 - Math.abs(Math.sin(globalTime * 10)) * 0.15 : Math.sin(globalTime * 1.8) * 0.06;
+          parts.jaw.rotation.x = activeAmt > 0.2 ? Math.abs(Math.sin(globalTime * 10)) * 0.35 : 0;
+        } else if (type === 'cat') {
+          parts.tail.rotation.z = Math.sin(globalTime * 3.2) * 0.42;
+          parts.head.rotation.z = Math.sin(globalTime * 1.6) * 0.16;
+          parts.bodyGroup.position.y = 0.44 + (activeAmt > 0.2 ? Math.sin(globalTime * 6) * 0.07 : 0);
+          parts.legs[0].rotation.x = activeAmt > 0.2 ? -0.65 * Math.abs(Math.sin(globalTime * 4)) : 0;
+        } else {
+          const flapSpeed = activeAmt > 0.2 ? 16 : 6.5;
+          const flapAmp = activeAmt > 0.2 ? 0.72 : 0.38;
+          parts.wingL.rotation.z = Math.sin(globalTime * flapSpeed) * flapAmp;
+          parts.wingR.rotation.z = -Math.sin(globalTime * flapSpeed) * flapAmp;
+          parts.bodyGroup.position.y = 0.88 + Math.sin(globalTime * 2.8) * 0.14 + activeAmt * 0.22;
+          parts.bodyGroup.rotation.z = Math.sin(globalTime * 1.6) * 0.08;
+        }
+      }
+
+      return { root, update, parts };
+    }
+
+    /* =========================================================================
+       7. MAIN APPLICATION CONTROLLER: ENVIRONMENTS, TIMELINE, CAMERA, RECORDING
+       ========================================================================= */
+    class PolymorphismFilmApp {
+      constructor() {
+        this.canvas = document.getElementById('film-canvas');
+        this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        this.renderer.outputEncoding = THREE.sRGBEncoding;
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.15;
+
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0x030712);
+        this.scene.fog = new THREE.FogExp2(0x030816, 0.015);
+
+        this.camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 260);
+        this.cameraTarget = new THREE.Vector3(0, 1.8, 0);
+
+        this.audio = new AudioEngine();
+        this.isPlaying = false;
+        this.hasStarted = false;
+        this.filmTime = 0;
+        this.playbackRate = 1;
+        this.resumeStorageKey = 'polymorphism-film-position-v1';
+        this.storageWarningShown = false;
+        this.lastPositionSave = performance.now();
+        this.lastFrameTS = performance.now();
+        this.fpsFrames = 0;
+        this.fpsClock = performance.now();
+
+        // Free orbit inspection toggle
+        this.freeCamMode = false;
+        this.orbitYaw = 0; this.orbitPitch = 0.22; this.orbitDist = 11;
+        this.isDragging = false; this.lastPointerX = 0; this.lastPointerY = 0;
+
+        // Subtitles state
+        this.subsEnabled = true;
+
+        // Resolution mode
+        this.resolutionMode = 'viewport';
+
+        // Recorder state
+        this.mediaRecorder = null;
+        this.recordedChunks = [];
+        this.isRecording = false;
+        this.isPreparingRecording = false;
+
+        // Build Environments, Characters, Animals, Panels & Visualizations
+        this.buildLights();
+        this.buildClassroomEnv();
+        this.buildLabEnv();
+        this.buildCityEnv();
+        this.buildLocationEnvironments();
+        this.buildCharacters();
+        this.buildAmbientParticles();
+        this.bindUI();
+        this.updateResumeHint();
+        this.resize();
+
+        // Start real-time animation loop!
+        this.evaluateFrame(0, 0);
+        requestAnimationFrame((t) => this.loop(t));
+      }
+
+      /* ---------------- LIGHTING ---------------- */
+      buildLights() {
+        this.hemiLight = new THREE.HemisphereLight(0x8ec5ff, 0x0b1120, 0.72);
+        this.scene.add(this.hemiLight);
+
+        // Single main shadow-casting directional key light
+        this.keyLight = new THREE.DirectionalLight(0xe0f2fe, 1.15);
+        this.keyLight.position.set(14, 24, 18);
+        this.keyLight.castShadow = true;
+        this.keyLight.shadow.mapSize.set(1024, 1024);
+        this.keyLight.shadow.camera.near = 2;
+        this.keyLight.shadow.camera.far = 70;
+        this.keyLight.shadow.camera.left = -22;
+        this.keyLight.shadow.camera.right = 22;
+        this.keyLight.shadow.camera.top = 22;
+        this.keyLight.shadow.camera.bottom = -22;
+        this.keyLight.shadow.bias = -0.0005;
+        this.scene.add(this.keyLight);
+
+        // Warm amber cinematic rim light
+        this.rimLight = new THREE.DirectionalLight(0xf59e0b, 0.55);
+        this.rimLight.position.set(-16, 12, -12);
+        this.scene.add(this.rimLight);
+
+        // Local pools moved per active environment
+        this.accentPoolA = new THREE.PointLight(0x38bdf8, 2.2, 28, 1.5);
+        this.accentPoolA.position.set(0, 5.2, -3);
+        this.scene.add(this.accentPoolA);
+
+        this.accentPoolB = new THREE.PointLight(0xf59e0b, 1.5, 22, 1.5);
+        this.accentPoolB.position.set(-5, 4, 4);
+        this.scene.add(this.accentPoolB);
+      }
+
+      /* ---------------- ENVIRONMENT A: FUTURISTIC UNIVERSITY CLASSROOM (x=0) ---------------- */
+      buildClassroomEnv() {
+        const g = new THREE.Group();
+        this.classroomGroup = g;
+        this.scene.add(g);
+
+        const floorTex = TextureFactory.createFloorTileTexture('#0ea5e9', '#070f20');
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(46, 54), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.34, metalness: 0.42 }));
+        floor.rotation.x = -Math.PI / 2;
+        floor.receiveShadow = true;
+        g.add(floor);
+
+        // Exterior night plaza path leading into the building entrance (z = +10 to +24)
+        const pathGlow = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 16), new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.14 }));
+        pathGlow.rotation.x = -Math.PI / 2; pathGlow.position.set(0, 0.015, 16);
+        g.add(pathGlow);
+
+        // Glass Entrance Facade & University Sign (z = 9.5)
+        const pillarMat = new THREE.MeshStandardMaterial({ color: 0x111a2e, roughness: 0.35, metalness: 0.72 });
+        const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.14, roughness: 0.1, metalness: 0.2, depthWrite: false });
+        [-7.5, -2.5, 2.5, 7.5].forEach(px => {
+          const p = new THREE.Mesh(new THREE.BoxGeometry(0.6, 8.2, 0.6), pillarMat);
+          p.position.set(px, 4.1, 9.5); p.castShadow = true;
+          g.add(p);
+        });
+        const lintel = new THREE.Mesh(new THREE.BoxGeometry(16, 1.3, 0.85), pillarMat);
+        lintel.position.set(0, 7.6, 9.5);
+        g.add(lintel);
+
+        // Sliding Glass Doors at entrance
+        this.doorL = new THREE.Mesh(new THREE.BoxGeometry(2.3, 6.8, 0.1), glassMat);
+        this.doorL.position.set(-1.18, 3.4, 9.5);
+        this.doorR = this.doorL.clone();
+        this.doorR.position.x = 1.18;
+        g.add(this.doorL, this.doorR);
+
+        // Illuminated University Hall Sign
+        const signTex = TextureFactory.createSignTexture('OOP ACADEMY', 'HALL 01 — POLYMORPHISM', '#38bdf8', 1024, 210);
+        const sign = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 1.48), new THREE.MeshBasicMaterial({ map: signTex, transparent: true }));
+        sign.position.set(0, 7.65, 10.02);
+        g.add(sign);
+
+        // Side Acoustic Architecture Walls with Cyan Light Strips
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0x0b1326, roughness: 0.62, metalness: 0.28 });
+        [-9.2, 9.2].forEach(wx => {
+          const w = new THREE.Mesh(new THREE.BoxGeometry(0.45, 8.6, 22), wallMat);
+          w.position.set(wx, 4.3, -1);
+          g.add(w);
+          for (let rz = -8; rz <= 6; rz += 3.5) {
+            const strip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 6.4, 0.08), new THREE.MeshBasicMaterial({ color: 0x0ea5e9 }));
+            strip.position.set(wx + (wx < 0 ? 0.28 : -0.28), 3.6, rz);
+            g.add(strip);
+          }
+        });
+        // Curved back wall behind holographic screen
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(19, 8.6, 0.5), wallMat);
+        backWall.position.set(0, 4.3, -10.8);
+        g.add(backWall);
+
+        // Ceiling structural ribs + soft skylight glow bars
+        for (let z = -8; z <= 8; z += 4) {
+          const rib = new THREE.Mesh(new THREE.BoxGeometry(18.8, 0.45, 0.55), pillarMat);
+          rib.position.set(0, 8.2, z);
+          g.add(rib);
+          const lightBar = new THREE.Mesh(new THREE.BoxGeometry(12, 0.08, 0.25), new THREE.MeshBasicMaterial({ color: 0x7dd3fc }));
+          lightBar.position.set(0, 7.95, z);
+          g.add(lightBar);
+        }
+
+        // Exterior night skyline backdrop behind entrance (z > 20) using InstancedMesh
+        const winTex = TextureFactory.createBuildingWindowsTexture();
+        const bldgGeo = new THREE.BoxGeometry(1, 1, 1);
+        const bldgMat = new THREE.MeshStandardMaterial({ map: winTex, roughness: 0.45, metalness: 0.55 });
+        const skyline = new THREE.InstancedMesh(bldgGeo, bldgMat, 22);
+        const dummy = new THREE.Object3D();
+        for (let i = 0; i < 22; i++) {
+          const angle = lerp(-0.9, 0.9, i / 21);
+          const dist = 34 + hash(i) * 18;
+          const h = 14 + hash(i + 50) * 28;
+          dummy.position.set(Math.sin(angle) * dist, h / 2 - 1, 8 + Math.cos(angle) * dist * 0.65);
+          dummy.scale.set(3.2 + hash(i + 12) * 3.5, h, 3.2 + hash(i + 22) * 3.5);
+          dummy.updateMatrix();
+          skyline.setMatrixAt(i, dummy.matrix);
+        }
+        skyline.instanceMatrix.needsUpdate = true;
+        g.add(skyline);
+
+        // Elevated Smart Podium Stage & Emitter Ring
+        const stage = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 6.2, 0.28, 48), new THREE.MeshStandardMaterial({ color: 0x0f1a33, roughness: 0.25, metalness: 0.72 }));
+        stage.position.set(0, 0.14, -4.5); stage.receiveShadow = true;
+        g.add(stage);
+        this.stageRing = new THREE.Mesh(new THREE.TorusGeometry(5.62, 0.045, 10, 64), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+        this.stageRing.rotation.x = Math.PI / 2; this.stageRing.position.set(0, 0.29, -4.5);
+        g.add(this.stageRing);
+
+        // Volumetric hologram light cone rising from center emitter
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(4.2, 6.2, 32, 1, true), new THREE.MeshBasicMaterial({
+          map: TextureFactory.createBeamTexture(), transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending
+        }));
+        cone.position.set(0, 3.2, -4.5); cone.rotation.x = Math.PI;
+        g.add(cone);
+
+        // Student desks provide scale and university atmosphere.
+        const deskMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.5 });
+        const trimMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+        [[-3.6, 2.2], [0, 2.2], [3.6, 2.2], [-3.6, 5.2], [3.6, 5.2]].forEach(([dx, dz], i) => {
+          const desk = new THREE.Group();
+          desk.position.set(dx, 0, dz);
+          const top = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.07, 0.78), deskMat);
+          top.position.y = 0.76; top.castShadow = true; top.receiveShadow = true;
+          const strip = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.02, 0.04), trimMat);
+          strip.position.set(0, 0.76, -0.39);
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.74, 0.42), deskMat);
+          leg.position.set(-0.78, 0.37, 0);
+          const legR = leg.clone(); legR.position.x = 0.78;
+          // Chair
+          const seat = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.07, 0.52), deskMat);
+          seat.position.set(0, 0.48, 0.62);
+          const back = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.55, 0.07), deskMat);
+          back.position.set(0, 0.78, 0.86);
+          desk.add(top, strip, leg, legR, seat, back);
+          // A glowing tablet adds a small practical detail to the classroom.
+          if (i === 1) {
+            const tab = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.02, 0.28), new THREE.MeshBasicMaterial({ color: 0x22d3ee }));
+            tab.position.set(0.28, 0.82, -0.05); tab.rotation.x = 0.16;
+            desk.add(tab);
+          }
+          g.add(desk);
+        });
+
+        // Main Classroom Holographic Screen (behind stage)
+        this.classroomScreen = new HologramDisplay(8.6, 4.4, 1280, 660);
+        this.classroomScreen.group.position.set(0, 3.85, -7.8);
+        g.add(this.classroomScreen.group);
+
+        // Classroom 3D Animals (appear on the holographic emitter stage)
+        this.classAnimals = {
+          dog:  createAnimalRig('dog'),
+          cat:  createAnimalRig('cat'),
+          bird: createAnimalRig('bird')
+        };
+        this.classAnimals.dog.root.position.set(-2.35, 0.28, -4.3);
+        this.classAnimals.cat.root.position.set(0.0, 0.28, -3.7);
+        this.classAnimals.bird.root.position.set(2.35, 0.28, -4.3);
+        g.add(this.classAnimals.dog.root, this.classAnimals.cat.root, this.classAnimals.bird.root);
+      }
+
+      /* ---------------- ENVIRONMENT B: HOLOGRAPHIC PROGRAMMING LAB (x=90) ---------------- */
+      buildLabEnv() {
+        const g = new THREE.Group();
+        g.position.set(90, 0, 0);
+        this.labGroup = g;
+        this.scene.add(g);
+
+        const floorTex = TextureFactory.createFloorTileTexture('#6366f1', '#050816');
+        const floor = new THREE.Mesh(new THREE.CircleGeometry(26, 64), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.22, metalness: 0.58 }));
+        floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
+        g.add(floor);
+
+        // Concentric cylindrical holo-chamber rings
+        this.labRings = [];
+        [10.5, 16, 22].forEach((r, idx) => {
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.06, 10, 96), new THREE.MeshBasicMaterial({ color: idx === 1 ? 0xf59e0b : 0x38bdf8, transparent: true, opacity: 0.32 }));
+          ring.rotation.x = Math.PI / 2;
+          ring.position.y = idx * 3.8 + 0.1;
+          g.add(ring);
+          this.labRings.push(ring);
+        });
+        // Tall overhead rotating data torus
+        this.labOverheadRing = new THREE.Mesh(new THREE.TorusGeometry(13.5, 0.11, 12, 80), new THREE.MeshBasicMaterial({ color: 0x6366f1, transparent: true, opacity: 0.55 }));
+        this.labOverheadRing.rotation.x = Math.PI / 2; this.labOverheadRing.position.y = 9.2;
+        g.add(this.labOverheadRing);
+
+        // Vertical architectural holo-ribs
+        const ribMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.8, roughness: 0.3 });
+        for (let i = 0; i < 8; i++) {
+          const ang = (i / 8) * Math.PI * 2;
+          const rib = new THREE.Mesh(new THREE.BoxGeometry(0.42, 12, 0.65), ribMat);
+          rib.position.set(Math.cos(ang) * 18, 6, Math.sin(ang) * 18);
+          rib.rotation.y = -ang;
+          g.add(rib);
+        }
+
+        // Massive Primary Code Wall (used in Scenes 3, 4, 5, 6)
+        this.labCodePanel = new HologramDisplay(9.2, 5.6, 1280, 780);
+        this.labCodePanel.group.position.set(-2.2, 3.8, -6.2);
+        this.labCodePanel.group.rotation.y = 0.22;
+        g.add(this.labCodePanel.group);
+
+        // --- Scene 3: Inheritance Diagram Monoliths (Parent: Animal, Children: Dog, Cat, Bird) ---
+        this.inheritanceGroup = new THREE.Group();
+        this.inheritanceGroup.position.set(3.8, 0, -4.0);
+        g.add(this.inheritanceGroup);
+
+        const makeClassNode = (title, sub, colorHex, w = 2.6, h = 1.2) => {
+          const node = new THREE.Group();
+          const mat = new THREE.MeshStandardMaterial({ color: 0x091326, emissive: colorHex, emissiveIntensity: 0.28, transparent: true, opacity: 0.86, roughness: 0.2, metalness: 0.5 });
+          const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.35), mat);
+          node.add(box);
+          const edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w + 0.06, h + 0.06, 0.41)), new THREE.LineBasicMaterial({ color: colorHex }));
+          node.add(edges);
+          const tex = TextureFactory.createSignTexture(title, sub, '#' + colorHex.toString(16).padStart(6, '0'), 640, 260);
+          const label = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.96, h * 0.92), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+          label.position.z = 0.19;
+          node.add(label);
+          return node;
+        };
+
+        this.nodeAnimal = makeClassNode('class Animal', 'void makeSound()', 0x38bdf8, 3.2, 1.35);
+        this.nodeAnimal.position.set(0, 5.2, 0);
+        this.nodeDog = makeClassNode('Dog extends Animal', 'Bark', 0xf59e0b, 2.35, 1.1);
+        this.nodeDog.position.set(-2.9, 2.3, 0.6);
+        this.nodeCat = makeClassNode('Cat extends Animal', 'Meow', 0xa855f7, 2.35, 1.1);
+        this.nodeCat.position.set(0, 2.3, 0.6);
+        this.nodeBird = makeClassNode('Bird extends Animal', 'Chirp', 0x22d3ee, 2.35, 1.1);
+        this.nodeBird.position.set(2.9, 2.3, 0.6);
+        this.inheritanceGroup.add(this.nodeAnimal, this.nodeDog, this.nodeCat, this.nodeBird);
+
+        // Animated Inheritance Arrows & Traveling Inherited Property Packets
+        this.inheritPackets = [];
+        [this.nodeDog, this.nodeCat, this.nodeBird].forEach((child, i) => {
+          const pts = [new THREE.Vector3(0, 4.5, 0), new THREE.Vector3(child.position.x * 0.5, 3.7, 0.3), new THREE.Vector3(child.position.x, 2.9, 0.6)];
+          const curve = new THREE.QuadraticBezierCurve3(...pts);
+          const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(28)), new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 }));
+          this.inheritanceGroup.add(line);
+          // Arrowhead near parent pointing UP (UML inheritance convention)
+          const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.32, 4), new THREE.MeshBasicMaterial({ color: 0x7dd3fc }));
+          arrow.position.set(child.position.x * 0.25, 4.25, 0.14);
+          this.inheritanceGroup.add(arrow);
+          // Traveling glowing energy packet distributing properties downward
+          const pkt = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), new THREE.MeshBasicMaterial({ color: [0xf59e0b, 0xa855f7, 0x22d3ee][i] }));
+          this.inheritanceGroup.add(pkt);
+          this.inheritPackets.push({ curve, pkt });
+        });
+
+        // --- Scene 5: Runtime Polymorphism Reference Pointer & Heap Objects ---
+        this.runtimeGroup = new THREE.Group();
+        this.runtimeGroup.position.set(4.1, 0, -2.2);
+        g.add(this.runtimeGroup);
+
+        // Reference Variable Box (Declared Type: Animal — NEVER CHANGES!)
+        this.refBox = makeClassNode('Animal myAnimal', 'REFERENCE TYPE: Animal', 0xfacc15, 3.1, 1.15);
+        this.refBox.position.set(0, 4.45, 1.2);
+        this.runtimeGroup.add(this.refBox);
+
+        // Actual Object Type Billboard
+        this.actualTypeBadge = new HologramDisplay(5.2, 1.45, 1040, 290);
+        this.actualTypeBadge.group.position.set(0, 2.8, 2.2);
+        this.runtimeGroup.add(this.actualTypeBadge.group);
+
+        // Dynamic Pointer Tether Tube (updated smoothly each frame!)
+        this.pointerLine = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1, 12), new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.9 }));
+        this.pointerPulse = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 16), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        this.runtimeGroup.add(this.pointerLine, this.pointerPulse);
+
+        // Lab 3D Animals (shared across Scenes 4 & 5)
+        this.labAnimals = {
+          dog:  createAnimalRig('dog'),
+          cat:  createAnimalRig('cat'),
+          bird: createAnimalRig('bird')
+        };
+        this.labAnimals.dog.root.position.set(1.6, 0, -2.2);
+        this.labAnimals.cat.root.position.set(4.1, 0, -1.6);
+        this.labAnimals.bird.root.position.set(6.6, 0, -2.2);
+        g.add(this.labAnimals.dog.root, this.labAnimals.cat.root, this.labAnimals.bird.root);
+      }
+
+      /* ---------------- ENVIRONMENT C: FUTURISTIC CITY (x=-90) ---------------- */
+      buildCityEnv() {
+        const g = new THREE.Group();
+        g.position.set(-90, 0, 0);
+        this.cityGroup = g;
+        this.scene.add(g);
+
+        // Skybridge Observation Deck
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(28, 0.5, 12), new THREE.MeshStandardMaterial({ color: 0x0d1527, roughness: 0.35, metalness: 0.65 }));
+        deck.position.set(0, -0.25, 0); deck.receiveShadow = true;
+        g.add(deck);
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(28, 0.08, 0.12), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+        rail.position.set(0, 1.05, -5.85);
+        g.add(rail);
+
+        // Surrounding Cyberpunk Skyscrapers via InstancedMesh
+        const winTex = TextureFactory.createBuildingWindowsTexture();
+        const cityInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ map: winTex, roughness: 0.4, metalness: 0.6 }), 44);
+        const d = new THREE.Object3D();
+        for (let i = 0; i < 44; i++) {
+          const row = i % 2;
+          const x = lerp(-42, 42, Math.floor(i / 2) / 21);
+          const z = -18 - row * 16 - hash(i + 7) * 14;
+          const h = 16 + hash(i + 31) * 42;
+          d.position.set(x, h / 2 - 12, z);
+          d.scale.set(4.5 + hash(i) * 4, h, 4.5 + hash(i + 9) * 4);
+          d.updateMatrix();
+          cityInst.setMatrixAt(i, d.matrix);
+        }
+        cityInst.instanceMatrix.needsUpdate = true;
+        g.add(cityInst);
+
+        // --- Zone 1: PAYMENT SYSTEMS (x = -7.2) ---
+        this.payZone = new THREE.Group();
+        this.payZone.position.set(-7.4, 2.2, -3.5);
+        g.add(this.payZone);
+        const paySign = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 1.0), new THREE.MeshBasicMaterial({ map: TextureFactory.createSignTexture('PAYMENTS', 'Payment.pay()', '#f59e0b', 640, 140), transparent: true }));
+        paySign.position.set(0, 2.8, 0);
+        this.payZone.add(paySign);
+
+        // Credit Card
+        this.payCard = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.88, 0.08), new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0x92400e, emissiveIntensity: 0.45, metalness: 0.75, roughness: 0.25 }));
+        this.payCard.position.set(-1.6, 0.4, 0);
+        const chip = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.09), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+        chip.position.set(-0.35, 0.08, 0); this.payCard.add(chip);
+        // E-Wallet Smartphone
+        this.payPhone = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.25, 0.1), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0369a1, emissiveIntensity: 0.55, metalness: 0.8, roughness: 0.2 }));
+        this.payPhone.position.set(0, 0.45, 0);
+        // Bank Transfer Twin Vault Cubes
+        this.payBank = new THREE.Group(); this.payBank.position.set(1.6, 0.4, 0);
+        const vL = new THREE.Mesh(new THREE.OctahedronGeometry(0.38, 0), new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x065f46, emissiveIntensity: 0.55 }));
+        vL.position.x = -0.35;
+        const vR = vL.clone(); vR.position.x = 0.35;
+        this.payBank.add(vL, vR);
+        this.payZone.add(this.payCard, this.payPhone, this.payBank);
+
+        // --- Zone 2: VEHICLES (x = 0) ---
+        this.vehZone = new THREE.Group();
+        this.vehZone.position.set(0, 0.2, -3.5);
+        g.add(this.vehZone);
+        const vehSign = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 1.0), new THREE.MeshBasicMaterial({ map: TextureFactory.createSignTexture('VEHICLES', 'Vehicle.move()', '#38bdf8', 640, 140), transparent: true }));
+        vehSign.position.set(0, 4.8, 0);
+        this.vehZone.add(vehSign);
+        const road = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 4.2), new THREE.MeshStandardMaterial({ color: 0x0a0f1c, roughness: 0.4 }));
+        road.rotation.x = -Math.PI / 2; road.position.y = 0.02;
+        this.vehZone.add(road);
+
+        // Car
+        this.vehCar = new THREE.Group();
+        const cBody = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.45, 0.78), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.35 }));
+        cBody.position.y = 0.38;
+        const cTop = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.32, 0.68), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+        cTop.position.set(-0.08, 0.72, 0);
+        this.vehCar.add(cBody, cTop);
+        // Motorcycle
+        this.vehMoto = new THREE.Group();
+        const mBody = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.36, 0.28), new THREE.MeshStandardMaterial({ color: 0xec4899, emissive: 0x9d174d, emissiveIntensity: 0.45 }));
+        mBody.position.y = 0.42;
+        const w1 = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.06, 8, 20), new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
+        w1.position.set(-0.38, 0.22, 0);
+        const w2 = w1.clone(); w2.position.x = 0.38;
+        this.vehMoto.add(mBody, w1, w2);
+        // Truck
+        this.vehTruck = new THREE.Group();
+        const tCargo = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.88, 0.9), new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0x78350f, emissiveIntensity: 0.3 }));
+        tCargo.position.set(-0.3, 0.64, 0);
+        const tCab = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.84), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+        tCab.position.set(0.82, 0.52, 0);
+        this.vehTruck.add(tCargo, tCab);
+        this.vehZone.add(this.vehCar, this.vehMoto, this.vehTruck);
+
+        // --- Zone 3: GRAPHICS SHAPES (x = +7.4) ---
+        this.gfxZone = new THREE.Group();
+        this.gfxZone.position.set(7.4, 2.4, -3.5);
+        g.add(this.gfxZone);
+        const gfxSign = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 1.0), new THREE.MeshBasicMaterial({ map: TextureFactory.createSignTexture('GRAPHICS', 'Shape.draw()', '#a855f7', 640, 140), transparent: true }));
+        gfxSign.position.set(0, 2.6, 0);
+        this.gfxZone.add(gfxSign);
+
+        this.shapeCircle = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.08, 16, 48), new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0891b2, emissiveIntensity: 0.65 }));
+        this.shapeCircle.position.set(-1.7, 0.35, 0);
+        this.shapeRect = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.9, 0.14), new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x7e22ce, emissiveIntensity: 0.65 }));
+        this.shapeRect.position.set(0, 0.35, 0);
+        this.shapeTri = new THREE.Mesh(new THREE.ConeGeometry(0.72, 1.15, 3), new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xbe123c, emissiveIntensity: 0.65 }));
+        this.shapeTri.position.set(1.7, 0.35, 0);
+        this.gfxZone.add(this.shapeCircle, this.shapeRect, this.shapeTri);
+
+        // City Banner
+        this.cityBanner = new HologramDisplay(7.4, 1.65, 1024, 240);
+        this.cityBanner.group.position.set(0, 6.2, -5.5);
+        this.cityBanner.renderBanner('city-hdr', 'REAL-WORLD POLYMORPHISM', 'Flexible • Reusable • Extensible', '', '#ec4899');
+        g.add(this.cityBanner.group);
+      }
+
+      /* ---------------- FIFTEEN DISTINCT LOCATION SETS ---------------- */
+      buildLocationEnvironments() {
+        this.locationGroups = {};
+        const materials = {
+          concrete: new THREE.MeshStandardMaterial({ color: 0x7b8490, roughness: 0.88 }),
+          darkConcrete: new THREE.MeshStandardMaterial({ color: 0x202a36, roughness: 0.76 }),
+          glass: new THREE.MeshPhysicalMaterial({ color: 0x9bd8ed, roughness: 0.16, metalness: 0.16, transparent: true, opacity: 0.48 }),
+          metal: new THREE.MeshStandardMaterial({ color: 0x667484, roughness: 0.38, metalness: 0.82 }),
+          wood: new THREE.MeshStandardMaterial({ color: 0x76543b, roughness: 0.76 }),
+          leaf: new THREE.MeshStandardMaterial({ color: 0x38734a, roughness: 0.93 }),
+          grass: new THREE.MeshStandardMaterial({ color: 0x31543d, roughness: 1 }),
+          white: new THREE.MeshStandardMaterial({ color: 0xd9e1e8, roughness: 0.58 }),
+          dark: new THREE.MeshStandardMaterial({ color: 0x101827, roughness: 0.34, metalness: 0.58 })
+        };
+        const box = (root, x, y, z, w, h, d, material, castShadow = true) => {
+          const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+          mesh.position.set(x, y, z);
+          mesh.castShadow = castShadow;
+          mesh.receiveShadow = true;
+          root.add(mesh);
+          return mesh;
+        };
+        const sign = (root, label, x, y, z, color) => {
+          const tex = TextureFactory.createSignTexture(label, '', color, 640, 150);
+          const mesh = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.95), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+          mesh.position.set(x, y, z);
+          root.add(mesh);
+          return mesh;
+        };
+        const tree = (root, x, z, scale = 1) => {
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * scale, 0.27 * scale, 2.4 * scale, 10), materials.wood);
+          trunk.position.set(x, 1.2 * scale, z);
+          trunk.castShadow = true;
+          root.add(trunk);
+          const crown = new THREE.Mesh(new THREE.ConeGeometry(1.35 * scale, 3.2 * scale, 9), materials.leaf);
+          crown.position.set(x, 3.55 * scale, z);
+          crown.castShadow = true;
+          root.add(crown);
+        };
+        const create = (id, title, type, sky, floorColor, accent) => {
+          const root = new THREE.Group();
+          root.name = title;
+          const floor = new THREE.Mesh(
+            new THREE.PlaneGeometry(52, 62),
+            new THREE.MeshStandardMaterial({
+              color: floorColor,
+              roughness: type === 'forest' ? 0.98 : 0.78,
+              metalness: type === 'rooftop' ? 0.24 : 0.02
+            })
+          );
+          floor.rotation.x = -Math.PI / 2;
+          floor.position.set(0, -0.035, -4);
+          floor.receiveShadow = true;
+          root.add(floor);
+          root.userData.sky = sky;
+          root.userData.type = type;
+          root.userData.accent = accent;
+          this.locationGroups[id] = root;
+          this.scene.add(root);
+          return root;
+        };
+
+        let g;
+        g = create('campus', 'University Campus', 'campus', 0x94c8ed, 0x65745e, '#38bdf8');
+        box(g, 0, 5.2, -19, 28, 10.4, 1.2, materials.concrete);
+        box(g, 0, 5.7, -18.25, 23, 8.8, 0.08, materials.glass, false);
+        for (let x = -10; x <= 10; x += 4) box(g, x, 5.2, -18.1, 0.24, 9.8, 0.35, materials.metal);
+        box(g, 0, 0.03, 1, 5.6, 0.06, 42, materials.concrete, false);
+        tree(g, -12, -1, 1.2); tree(g, 13, -3, 1.0); tree(g, -15, -16, 1.1); tree(g, 16, -18, 1.3);
+        sign(g, 'UNIVERSITY', 0, 8.1, -17.48, '#38bdf8');
+
+        g = create('atrium', 'University Atrium', 'atrium', 0xb9d8e8, 0x89939b, '#67e8f9');
+        for (let x = -11; x <= 11; x += 5.5) box(g, x, 7, -10, 0.7, 14, 0.7, materials.white);
+        for (let x = -12; x <= 12; x += 4) box(g, x, 14.2, -10, 0.16, 0.18, 28, materials.metal);
+        box(g, 0, 13.7, -10, 25, 0.12, 30, materials.glass, false);
+        for (let row = 0; row < 3; row++) box(g, 6 + row * 0.8, 1.2 + row * 0.4, -2 - row * 1.7, 5, 0.25, 1.5, materials.metal);
+        box(g, -7, 0.55, -4, 4.2, 0.12, 1.1, materials.wood);
+        tree(g, -15, -12, 0.8); tree(g, 15, -12, 0.8);
+        sign(g, 'CAMPUS ATRIUM', 0, 9, -15, '#67e8f9');
+
+        g = create('lectureHall', 'Advanced Lecture Hall', 'lecture', 0x46556b, 0x202834, '#facc15');
+        box(g, 0, 4.6, -18, 27, 9.2, 1, materials.darkConcrete);
+        box(g, 0, 4.5, -17.42, 17, 7.3, 0.08, materials.dark, false);
+        for (let row = 0; row < 5; row++) {
+          const z = 2 - row * 2.35, y = 0.45 + row * 0.42;
+          box(g, 0, y, z, 28 - row * 1.2, 0.3, 0.86, materials.wood);
+          for (let x = -12; x <= 12; x += 3) box(g, x, y + 0.65, z + 0.55, 1.15, 0.85, 0.72, materials.dark);
+        }
+        sign(g, 'POLYMORPHISM IN JAVA', 0, 8.2, -17.3, '#facc15');
+
+        g = create('computerLab', 'Computer Science Laboratory', 'computerLab', 0x617487, 0x343b42, '#38bdf8');
+        for (let row = 0; row < 3; row++) {
+          const z = -1 - row * 5;
+          for (let col = -1; col <= 1; col++) {
+            const x = col * 7;
+            box(g, x, 0.86, z, 5.2, 0.16, 2, materials.wood);
+            box(g, x, 1.9, z - 0.4, 1.8, 1.75, 0.16, materials.dark);
+            box(g, x, 1.9, z - 0.29, 1.55, 1.35, 0.035, materials.glass, false);
+            box(g, x, 0.48, z + 1.1, 1.25, 0.9, 1, materials.metal);
+          }
+        }
+        for (let x = -14; x <= 14; x += 7) box(g, x, 4.5, -20, 0.35, 9, 0.35, materials.white);
+        sign(g, 'JAVA LAB', 0, 6.8, -20, '#38bdf8');
+
+        g = create('researchLab', 'Holographic Research Laboratory', 'researchLab', 0x14283a, 0x18232f, '#67e8f9');
+        for (let x = -13; x <= 13; x += 6.5) {
+          box(g, x, 5.6, -13, 0.42, 11.2, 0.42, materials.metal);
+          box(g, x, 10.5, -13, 4.8, 0.08, 0.12, new THREE.MeshBasicMaterial({ color: 0x67e8f9 }), false);
+        }
+        [5, 9, 13].forEach((radius, i) => {
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.05, 8, 72), new THREE.MeshBasicMaterial({ color: i === 1 ? 0xf59e0b : 0x38bdf8, transparent: true, opacity: 0.62 }));
+          ring.rotation.x = Math.PI / 2;
+          ring.position.set(0, 4 + i * 2.2, -4);
+          g.add(ring);
+        });
+        sign(g, 'RESEARCH LAB', 0, 8, -16, '#67e8f9');
+
+        g = create('forest', 'Forest Wildlife Environment', 'forest', 0x9dc1d0, 0x34523d, '#a3e635');
+        box(g, 0, 0.02, 0, 6, 0.04, 52, materials.wood, false);
+        for (let i = 0; i < 22; i++) {
+          const x = (hash(i + 31) - 0.5) * 44, z = -28 + hash(i + 57) * 50;
+          tree(g, x, z, 0.75 + hash(i + 6) * 0.65);
+        }
+        for (let i = 0; i < 15; i++) {
+          const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.35 + hash(i) * 0.5, 0), materials.darkConcrete);
+          rock.position.set((hash(i + 8) - 0.5) * 36, 0.2, -24 + hash(i + 22) * 45);
+          rock.scale.y = 0.55;
+          g.add(rock);
+        }
+
+        g = create('neighborhood', 'Residential Neighborhood', 'neighborhood', 0x92b5d1, 0x65745d, '#fbbf24');
+        for (let i = 0; i < 5; i++) {
+          const x = -18 + i * 9;
+          box(g, x, 2.2, -18 - (i % 2) * 4, 6.8, 4.4, 5, i % 2 ? materials.white : materials.concrete);
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(5.2, 2.5, 4), materials.dark);
+          roof.position.set(x, 5.5, -18 - (i % 2) * 4);
+          roof.rotation.y = Math.PI / 4;
+          g.add(roof);
+          box(g, x, 1.1, -14 - (i % 2) * 4, 1.35, 2.2, 0.08, materials.glass, false);
+          tree(g, x - 3.8, -7, 0.72);
+        }
+        box(g, 0, 0.04, 3, 5, 0.08, 48, materials.darkConcrete, false);
+        for (let z = -17; z <= 15; z += 8) box(g, 12, 2.3, z, 0.12, 4.6, 0.12, materials.metal);
+
+        g = create('metropolitanStreet', 'Metropolitan Street', 'metropolitan', 0x617d95, 0x30363c, '#38bdf8');
+        box(g, 0, 0.025, -1, 12, 0.05, 54, materials.darkConcrete, false);
+        for (let z = -26; z <= 22; z += 6) box(g, 0, 0.06, z, 0.16, 0.025, 2.6, materials.white, false);
+        for (let side = -1; side <= 1; side += 2) {
+          for (let i = 0; i < 5; i++) {
+            const x = side * (11 + i * 5), height = 13 + hash(i + side * 4) * 19;
+            box(g, x, height / 2, -18 + i * 8, 7.5, height, 7, materials.dark);
+            for (let y = 2; y < height - 1; y += 3) box(g, x, y, -14 + i * 8, 5.6, 0.75, 0.05, materials.glass, false);
+          }
+        }
+        box(g, -7, 3.2, -5, 0.18, 6.4, 0.18, materials.metal);
+        box(g, -7, 6.2, -5, 1.1, 0.52, 0.18, new THREE.MeshStandardMaterial({ color: 0x16a34a, emissive: 0x14532d }), false);
+
+        g = create('shoppingMall', 'Shopping Mall', 'mall', 0x556b7e, 0x777e84, '#f472b6');
+        box(g, 0, 5.2, -16, 28, 10.4, 2.2, materials.white);
+        for (let floor = 0; floor < 3; floor++) {
+          box(g, 0, 1.7 + floor * 3.2, -14.75, 25, 0.16, 0.1, materials.metal);
+          for (let x = -10; x <= 10; x += 5) box(g, x, 2.5 + floor * 3.2, -14.85, 3.2, 1.4, 0.08, materials.glass, false);
+        }
+        for (let step = 0; step < 8; step++) box(g, 8 + step * 0.38, 0.22 + step * 0.3, -4 - step * 0.82, 3.4, 0.16, 1.1, materials.metal);
+        sign(g, 'SHOPPING MALL', 0, 8.4, -14.65, '#f472b6');
+
+        g = create('bankingHall', 'Modern Banking Hall', 'bank', 0x4c6071, 0x777c80, '#10b981');
+        for (let x = -12; x <= 12; x += 8) {
+          box(g, x, 3.5, -15, 0.48, 7, 0.48, materials.white);
+          box(g, x, 1.25, -6, 5.8, 1.2, 1.15, materials.wood);
+          box(g, x, 2.05, -6.55, 5.8, 0.12, 0.08, materials.glass);
+        }
+        box(g, 0, 0.06, -11, 28, 0.12, 20, materials.white, false);
+        sign(g, 'BANKING SERVICES', 0, 7.6, -15, '#10b981');
+
+        g = create('factory', 'Automotive Factory', 'factory', 0x5c6e7c, 0x484c4f, '#f59e0b');
+        for (let x = -14; x <= 14; x += 7) {
+          box(g, x, 5.5, -15, 0.38, 11, 0.38, materials.metal);
+          box(g, x, 11, -15, 7.2, 0.32, 0.32, materials.metal);
+        }
+        box(g, 0, 0.9, -4, 28, 0.18, 3, materials.metal);
+        for (let x = -12; x <= 12; x += 4) {
+          box(g, x, 1.7, -4, 0.22, 1.5, 0.22, materials.metal);
+          box(g, x, 3, -4, 1.6, 0.12, 0.12, new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0x78350f }), false);
+        }
+        sign(g, 'VEHICLE ASSEMBLY', 0, 8.4, -15, '#f59e0b');
+
+        g = create('graphicsStudio', 'Digital Graphics Studio', 'graphicsStudio', 0x292d42, 0x272b34, '#a855f7');
+        for (let i = 0; i < 4; i++) {
+          const x = -12 + i * 8;
+          box(g, x, 0.9, -10, 5, 0.18, 2.4, materials.wood);
+          box(g, x, 2.4, -10.6, 3.2, 2.8, 0.18, materials.dark);
+          box(g, x, 2.4, -10.48, 2.9, 2.45, 0.035, materials.glass, false);
+          box(g, x, 0.48, -7.5, 1.4, 0.85, 1.1, materials.metal);
+        }
+        sign(g, 'DIGITAL DESIGN STUDIO', 0, 7.4, -15, '#a855f7');
+
+        g = create('dataCenter', 'Enterprise Data Center', 'dataCenter', 0x182434, 0x202832, '#22d3ee');
+        for (let row = 0; row < 2; row++) {
+          for (let i = 0; i < 7; i++) {
+            const x = -15 + i * 5;
+            box(g, x, 4.4, -15 - row * 7, 3.5, 8.8, 2.1, materials.dark);
+            for (let y = 1.1; y < 8; y += 1.1) {
+              box(g, x, y, -13.9 - row * 7, 2.6, 0.07, 0.04, materials.metal, false);
+              const light = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), new THREE.MeshBasicMaterial({ color: y % 2 ? 0x22d3ee : 0x10b981 }));
+              light.position.set(x - 1.1, y + 0.28, -13.82 - row * 7);
+              g.add(light);
+            }
+          }
+        }
+        sign(g, 'ENTERPRISE DATA CENTER', 0, 9.4, -16.3, '#22d3ee');
+
+        g = create('simulation', 'Virtual Simulation Chamber', 'simulation', 0x080d18, 0x101722, '#38bdf8');
+        for (let i = 0; i < 4; i++) {
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(8 + i * 2.3, 0.08, 8, 80), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xf59e0b : 0x38bdf8, transparent: true, opacity: 0.66 }));
+          ring.rotation.x = Math.PI / 2;
+          ring.position.set(0, 1.2 + i * 2.2, -4);
+          g.add(ring);
+        }
+        for (let x = -16; x <= 16; x += 8) box(g, x, 6, -16, 0.18, 12, 0.18, new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+        sign(g, 'DYNAMIC METHOD DISPATCH', 0, 9.2, -17, '#38bdf8');
+
+        g = create('rooftop', 'University Rooftop at Sunset', 'rooftop', 0xe59a68, 0x626568, '#fbbf24');
+        box(g, 0, 1.1, -12, 42, 0.12, 0.16, materials.glass, false);
+        box(g, -21, 1.1, -2, 0.16, 0.12, 20, materials.glass, false);
+        box(g, 21, 1.1, -2, 0.16, 0.12, 20, materials.glass, false);
+        for (let i = 0; i < 11; i++) {
+          const x = -28 + i * 5.6, height = 8 + hash(i + 11) * 24;
+          box(g, x, height / 2, -35 - hash(i + 37) * 9, 4.2, height, 4.2, materials.dark);
+          box(g, x, height / 2, -32.85 - hash(i + 37) * 9, 3.2, 0.09, 0.04, materials.glass, false);
+        }
+
+        [
+          this.classroomScreen.group,
+          this.classAnimals.dog.root, this.classAnimals.cat.root, this.classAnimals.bird.root,
+          this.labCodePanel.group, this.inheritanceGroup, this.runtimeGroup,
+          this.labAnimals.dog.root, this.labAnimals.cat.root, this.labAnimals.bird.root,
+          this.payZone, this.vehZone, this.gfxZone, this.cityBanner.group
+        ].forEach(object => this.scene.attach(object));
+        this.classroomGroup.visible = false;
+        this.labGroup.visible = false;
+        this.cityGroup.visible = false;
+      }
+
+      /* ---------------- RECURRING CHARACTERS ---------------- */
+      buildCharacters() {
+        this.narrator = new ArticulatedCharacter({
+          name: 'The Narrator', style: 'narrator', scale: 1.03,
+          skinColor: 0xd9a684, jacketColor: 0x162447, shirtColor: 0xe2e8f0,
+          pantColor: 0x0f172a, shoeColor: 0x1e293b, hairColor: 0x2d241f,
+          accentColor: 0xf59e0b, eyeColor: 0x2b5073
+        });
+        this.scene.add(this.narrator.root);
+      }
+
+      /* ---------------- AMBIENT FLOATING DUST MOTES ---------------- */
+      buildAmbientParticles() {
+        const count = 420;
+        const pos = new Float32Array(count * 3);
+        for (let i = 0; i < count; i++) {
+          const cluster = i % 3;
+          const cx = cluster === 0 ? 0 : cluster === 1 ? 90 : -90;
+          pos[i * 3]     = cx + (Math.random() - 0.5) * 32;
+          pos[i * 3 + 1] = 0.5 + Math.random() * 11;
+          pos[i * 3 + 2] = (Math.random() - 0.5) * 28;
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        this.particles = new THREE.Points(geo, new THREE.PointsMaterial({
+          size: 0.22, map: TextureFactory.createGlowSprite('#38bdf8'),
+          transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending
+        }));
+        this.scene.add(this.particles);
+      }
+
+      /* =========================================================================
+         8. MASTER DETERMINISTIC TIMELINE & SCENE CHOREOGRAPHY (0:00 → 7:00)
+         ========================================================================= */
+      getSceneInfo(t) {
+        for (const s of SCENES) {
+          if (t >= s.start && t < s.end) return s;
+        }
+        return SCENES[SCENES.length - 1];
+      }
+
+      getLocationInfo(t) {
+        for (const beat of LOCATION_BEATS) {
+          if (t >= beat.start && t < beat.end) return beat;
+        }
+        return LOCATION_BEATS[LOCATION_BEATS.length - 1];
+      }
+
+      evaluateFrame(t, dt) {
+        const s = this.getSceneInfo(t);
+        const location = this.getLocationInfo(t);
+        const lt = t - s.start;
+        const dur = s.end - s.start;
+        const lp = clamp(lt / dur, 0, 1);
+
+        Object.keys(this.locationGroups).forEach(id => {
+          const group = this.locationGroups[id];
+          group.visible = id === location.id;
+          if (group.visible) group.position.x = location.anchor;
+        });
+        this.scene.background.setHex(this.locationGroups[location.id].userData.sky);
+        this.scene.fog.color.setHex(this.locationGroups[location.id].userData.sky);
+        this.classroomScreen.group.visible = location.id === 'lectureHall' || location.id === 'rooftop';
+        this.labCodePanel.group.visible = s.id >= 3 && s.id <= 6;
+
+        // Determine active narration subtitle & speaker
+        let activeSeg = null, activeIdx = -1;
+        for (let i = 0; i < NARRATION_SEGMENTS.length; i++) {
+          if (t >= NARRATION_SEGMENTS[i].start && t <= NARRATION_SEGMENTS[i].end) {
+            activeSeg = NARRATION_SEGMENTS[i]; activeIdx = i; break;
+          }
+        }
+        const narratorTalking   = !!(activeSeg && activeSeg.speaker === 'Narrator');
+        // Smooth scene transition veil near boundaries
+        let veil = 0;
+        for (let i = 1; i < SCENES.length; i++) {
+          const boundary = SCENES[i].start;
+          const prevEnv = SCENES[i - 1].env;
+          const nextEnv = SCENES[i].env;
+          if (prevEnv !== nextEnv) {
+            const dist = Math.abs(t - boundary);
+            if (dist < 1.1) {
+              veil = Math.max(veil, 1 - dist / 1.1);
+              if (this.isPlaying && dist < 0.08) this.audio.triggerCue(`trans-${i}`, 'transition');
+            }
+          }
+        }
+        for (let i = 1; i < LOCATION_BEATS.length; i++) {
+          const boundary = LOCATION_BEATS[i].start;
+          const dist = Math.abs(t - boundary);
+          if (dist < 0.9) {
+            veil = Math.max(veil, 1 - dist / 0.9);
+            if (this.isPlaying && dist < 0.08) this.audio.triggerCue(`location-trans-${i}`, 'transition');
+          }
+        }
+        document.getElementById('transition-veil').style.opacity = String(veil * 0.96);
+
+        // Subtle animated dust float
+        this.particles.position.y = Math.sin(t * 0.35) * 0.35;
+
+        // Default camera targets updated inside each scene controller
+        const camPos = new THREE.Vector3();
+        const camTgt = new THREE.Vector3();
+        let camFov = 44;
+
+        // Position Key Light & Pools near current environment
+        const envX = location.anchor;
+        this.keyLight.position.set(envX + 14, 24, 18);
+        this.keyLight.target.position.set(envX, 0, -2);
+        this.keyLight.target.updateMatrixWorld();
+        this.accentPoolA.position.set(envX, 5.2, -3.5);
+        this.accentPoolB.position.set(envX - 5, 4.0, 3.5);
+
+        // Scene-by-Scene Full 3D Animation Choreography
+        switch (s.id) {
+          /* -------- SCENE 1 (0:00–0:40): CINEMATIC INTRODUCTION -------- */
+          case 1: {
+            // Sliding doors open as camera flies inside from exterior plaza
+            const doorOpen = smoothstep(5, 9, lt);
+            this.doorL.position.x = -1.18 - doorOpen * 1.9;
+            this.doorR.position.x = 1.18 + doorOpen * 1.9;
+
+            // The Narrator walks from entrance toward front stage
+            const walkP = smoothstep(4, 15, lt);
+            const ax = lerp(0.0, -3.2, easeInOutCubic(walkP));
+            const az = lerp(11.5, -2.1, easeInOutCubic(walkP));
+            this.narrator.root.position.set(ax, 0, az);
+            this.narrator.root.rotation.y = walkP < 0.95 ? Math.PI + 0.25 : lerp(Math.PI + 0.25, 0.35, smoothstep(14, 16, lt));
+            this.narrator.updatePose(walkP < 0.92 ? 'walk' : (narratorTalking ? 'talk' : 'idle'), t, { talking: narratorTalking, headYaw: -0.15 });
+
+            // Holographic animals materialize at 26s performing varied actions
+            const animVis = smoothstep(25.5, 28.5, lt);
+            this.classAnimals.dog.update(t, smoothstep(28, 30, lt) * (1 - smoothstep(32, 33.5, lt)), animVis, this.camera);
+            this.classAnimals.cat.update(t, smoothstep(31.5, 33, lt) * (1 - smoothstep(35, 36.5, lt)), animVis, this.camera);
+            this.classAnimals.bird.update(t, smoothstep(34.5, 36, lt), animVis, this.camera);
+            if (this.isPlaying && lt > 28) this.audio.triggerCue('s1-bark', 'bark');
+            if (this.isPlaying && lt > 31.8) this.audio.triggerCue('s1-meow', 'meow');
+            if (this.isPlaying && lt > 34.8) this.audio.triggerCue('s1-chirp', 'chirp');
+
+            this.classroomScreen.renderBanner(
+              's1-intro',
+              lt < 21 ? 'OOP ACADEMY' : 'SAME COMMAND?',
+              lt < 21 ? 'HALL 01 • JAVA OOP' : 'Different Behaviors.',
+              lt < 21 ? 'Preparing holographic simulation...' : 'Dog • Cat • Bird',
+              '#38bdf8'
+            );
+
+            // Camera choreography: exterior tracking -> fly through doors -> over-the-shoulder reveal
+            if (lt < 11) {
+              const p = easeInOutCubic(lt / 11);
+              camPos.set(lerp(0.8, 0.2, p), lerp(4.8, 2.5, p), lerp(24.5, 7.6, p));
+              camTgt.set(0, lerp(3.4, 2.0, p), lerp(8.0, -3.5, p));
+              camFov = lerp(52, 46, p);
+            } else if (lt < 24) {
+              const p = easeInOutCubic((lt - 11) / 13);
+              camPos.set(lerp(3.6, -1.8, p), lerp(2.2, 2.0, p), lerp(5.4, 1.4, p));
+              camTgt.set(lerp(-1.5, 0.4, p), 2.1, -3.4);
+              camFov = lerp(42, 40, p);
+            } else {
+              const p = easeInOutCubic((lt - 24) / 16);
+              camPos.set(lerp(-4.8, 4.9, p), lerp(2.3, 3.1, p), lerp(1.5, 0.9, p));
+              camTgt.set(0, 1.65, -4.2);
+              camFov = lerp(42, 46, p);
+            }
+            break;
+          }
+
+          /* -------- SCENE 2 (0:40–1:30): WHAT IS POLYMORPHISM? -------- */
+          case 2: {
+            this.doorL.position.x = -1.18; this.doorR.position.x = 1.18;
+            this.narrator.root.position.set(-3.9, 0.14, -2.5);
+            this.narrator.root.rotation.y = 0.72;
+            this.narrator.updatePose(lt > 10 && lt < 22 ? 'point' : (narratorTalking ? 'talk' : 'idle'), t, { talking: narratorTalking, headYaw: -0.25 });
+
+            // Synchronized makeSound() triggers
+            const dogOn  = smoothstep(19.0, 20.0, lt) * (1 - smoothstep(24.0, 25.5, lt));
+            const catOn  = smoothstep(26.5, 27.5, lt) * (1 - smoothstep(31.5, 33.0, lt));
+            const birdOn = smoothstep(33.5, 34.5, lt) * (1 - smoothstep(39.0, 41.0, lt));
+            const allOn  = smoothstep(42.0, 43.2, lt) * (1 - smoothstep(47.0, 48.5, lt));
+
+            this.classAnimals.dog.update(t, Math.max(dogOn, allOn), 1, this.camera);
+            this.classAnimals.cat.update(t, Math.max(catOn, allOn), 1, this.camera);
+            this.classAnimals.bird.update(t, Math.max(birdOn, allOn), 1, this.camera);
+
+            if (this.isPlaying && lt > 19.5) this.audio.triggerCue('s2-dog', 'bark');
+            if (this.isPlaying && lt > 27.0) this.audio.triggerCue('s2-cat', 'meow');
+            if (this.isPlaying && lt > 34.0) this.audio.triggerCue('s2-bird', 'chirp');
+            if (this.isPlaying && lt > 42.5) this.audio.triggerCue('s2-all', 'hologram');
+
+            const bannerState = lt < 14 ? 'def' : lt < 25 ? 'dog' : lt < 33 ? 'cat' : lt < 41 ? 'bird' : 'all';
+            const subMap = {
+              def:  '“Poly” (Many) + “Morph” (Forms)',
+              dog:  'makeSound() → Dog barks!',
+              cat:  'makeSound() → Cat meows!',
+              bird: 'makeSound() → Bird chirps!',
+              all:  'Same Call • Three Behaviors'
+            };
+            this.classroomScreen.renderBanner(`s2-${bannerState}`, 'POLYMORPHISM', subMap[bannerState], 'One method call, object-specific responses', '#38bdf8');
+
+            // Dynamic orbiting camera moving between professor and each sounding animal
+            if (lt < 18) {
+              const p = easeInOutCubic(lt / 18);
+              camPos.set(lerp(-5.2, 2.2, p), lerp(2.5, 2.7, p), lerp(1.6, 2.4, p));
+              camTgt.set(lerp(-2.2, 0, p), 2.4, -5.2);
+              camFov = lerp(42, 46, p);
+            } else if (lt < 26) {
+              camPos.set(-3.1 + Math.sin(lt * 0.6) * 0.7, 1.9, -1.2);
+              camTgt.set(-2.35, 1.25, -4.3);
+              camFov = 36;
+            } else if (lt < 33.5) {
+              camPos.set(0.2 + Math.sin(lt * 0.7) * 0.6, 1.8, -0.5);
+              camTgt.set(0, 1.26, -3.7);
+              camFov = 36;
+            } else if (lt < 41) {
+              camPos.set(3.2 + Math.cos(lt * 0.7) * 0.6, 2.15, -1.1);
+              camTgt.set(2.35, 1.35, -4.3);
+              camFov = 36;
+            } else {
+              const p = easeInOutCubic((lt - 41) / 9);
+              camPos.set(lerp(3.5, 0, p), lerp(2.4, 3.0, p), lerp(-0.2, 3.2, p));
+              camTgt.set(0, 2.0, -4.5);
+              camFov = 48;
+            }
+            break;
+          }
+
+          /* -------- SCENE 3 (1:30–2:20): INHERITANCE & PARENT CLASSES (LAB) -------- */
+          case 3: {
+            this.inheritanceGroup.visible = true;
+            this.runtimeGroup.visible = false;
+            this.labAnimals.dog.root.visible = false;
+            this.labAnimals.cat.root.visible = false;
+            this.labAnimals.bird.root.visible = false;
+
+            this.narrator.root.position.set(89.5, 0, -0.8);
+            this.narrator.root.rotation.y = Math.PI * 0.85;
+            this.narrator.updatePose(lt > 10 ? 'point' : 'walk', t, { talking: narratorTalking, headYaw: -0.2 });
+
+            // Animate parent/child monolith hover & flowing inheritance packets
+            this.nodeAnimal.position.y = 5.2 + Math.sin(t * 1.4) * 0.08;
+            const childVis = smoothstep(14, 20, lt);
+            [this.nodeDog, this.nodeCat, this.nodeBird].forEach((n, i) => {
+              n.scale.setScalar(easeOutBack(clamp(childVis * 1.2 - i * 0.14, 0, 1)));
+              n.position.y = 2.3 + Math.sin(t * 1.8 + i) * 0.07;
+            });
+            this.inheritPackets.forEach(({ curve, pkt }, i) => {
+              pkt.visible = childVis > 0.5;
+              const p = (t * 0.55 + i * 0.31) % 1;
+              pkt.position.copy(curve.getPoint(p));
+            });
+
+            // Code display progressive switch
+            if (lt < 24) {
+              this.labCodePanel.renderCode('s3-parent', 'Animal.java', 'SUPERCLASS', [
+                'class Animal {',
+                '    void makeSound() {',
+                '        System.out.println("Animal sound");',
+                '    }',
+                '}'
+              ], { activeLines: lt > 12 ? [1, 2] : [0], accent: '#38bdf8', fontSize: 32, lineH: 52, startY: 205, note: 'Parent class defines shared characteristics & behaviors.' });
+            } else {
+              this.labCodePanel.renderCode('s3-children', 'Subclasses.java', 'INHERITANCE', [
+                'class Animal {',
+                '    void makeSound() {',
+                '        System.out.println("Animal sound");',
+                '    }',
+                '}',
+                '',
+                'class Dog extends Animal {',
+                '}',
+                'class Cat extends Animal {',
+                '}',
+                'class Bird extends Animal {',
+                '}'
+              ], { activeLines: [6, 8, 10], accent: '#6366f1', fontSize: 27, lineH: 40, startY: 145, note: 'extends keyword inherits makeSound() into every child class.' });
+            }
+
+            this.labOverheadRing.rotation.z = t * 0.28;
+            // Crane / orbit camera gliding between Java wall & 3D UML diagram
+            const p = easeInOutCubic(lp);
+            camPos.set(90 + lerp(-6.2, 6.8, Math.sin(p * Math.PI * 0.92)), lerp(5.4, 3.6, p), lerp(7.8, 5.2, p));
+            camTgt.set(90 + lerp(-0.5, 2.2, p), lerp(3.4, 3.3, p), -4.6);
+            camFov = lerp(50, 44, p);
+            break;
+          }
+
+          /* -------- SCENE 4 (2:20–3:20): METHOD OVERRIDING (LAB) -------- */
+          case 4: {
+            this.inheritanceGroup.visible = false;
+            this.runtimeGroup.visible = false;
+
+            const activeAnimal = lt < 22 ? 'dog' : lt < 38 ? 'cat' : 'bird';
+            this.narrator.root.position.set(88.2, 0, -0.4);
+            this.narrator.root.rotation.y = Math.PI * 0.88;
+            this.narrator.updatePose('talk', t, { talking: narratorTalking, headYaw: -0.22 });
+
+            this.labAnimals.dog.update(t, activeAnimal === 'dog' ? 0.95 : 0.0, 1, this.camera);
+            this.labAnimals.cat.update(t, activeAnimal === 'cat' ? 0.95 : 0.0, 1, this.camera);
+            this.labAnimals.bird.update(t, activeAnimal === 'bird' ? 0.95 : 0.0, 1, this.camera);
+
+            if (this.isPlaying && lt > 12) this.audio.triggerCue('s4-dog', 'bark');
+            if (this.isPlaying && lt > 26) this.audio.triggerCue('s4-cat', 'meow');
+            if (this.isPlaying && lt > 42) this.audio.triggerCue('s4-bird', 'chirp');
+
+            if (activeAnimal === 'dog') {
+              this.labCodePanel.renderCode('s4-dog', 'Dog.java', '@OVERRIDE', [
+                'class Dog extends Animal {',
+                '    @Override',
+                '    void makeSound() {',
+                '        System.out.println("Bark");',
+                '    }',
+                '}'
+              ], { activeLines: lt < 14 ? [1] : [2, 3], accent: '#f59e0b', fontSize: 32, lineH: 52, startY: 195, note: 'Method signature matches parent • Custom Bark behavior!' });
+            } else if (activeAnimal === 'cat') {
+              this.labCodePanel.renderCode('s4-cat', 'Cat.java', '@OVERRIDE', [
+                'class Cat extends Animal {',
+                '    @Override',
+                '    void makeSound() {',
+                '        System.out.println("Meow");',
+                '    }',
+                '}'
+              ], { activeLines: lt < 30 ? [1] : [2, 3], accent: '#a855f7', fontSize: 32, lineH: 52, startY: 195, note: 'Compatible signature • Custom Meow implementation!' });
+            } else {
+              this.labCodePanel.renderCode('s4-bird', 'Bird.java', '@OVERRIDE', [
+                'class Bird extends Animal {',
+                '    @Override',
+                '    void makeSound() {',
+                '        System.out.println("Chirp");',
+                '    }',
+                '}'
+              ], { activeLines: lt < 46 ? [1] : [2, 3], accent: '#22d3ee', fontSize: 32, lineH: 52, startY: 195, note: 'Compiler verifies @Override matches Animal.makeSound().' });
+            }
+
+            // Alternate smoothly between code panel and animated animal performer
+            const cycle = (lt % 18) / 18;
+            const focusAnimal = easeInOutCubic(smoothstep(0.35, 0.65, cycle));
+            const axT = activeAnimal === 'dog' ? 91.6 : activeAnimal === 'cat' ? 94.1 : 96.6;
+            camPos.set(lerp(87.6, axT - 0.6, focusAnimal), lerp(3.4, 2.35, focusAnimal), lerp(2.2, 2.6, focusAnimal));
+            camTgt.set(lerp(87.8, axT, focusAnimal), lerp(3.7, 1.35, focusAnimal), lerp(-6.0, -2.0, focusAnimal));
+            camFov = lerp(42, 36, focusAnimal);
+            break;
+          }
+
+          /* -------- SCENE 5 (3:20–4:35): RUNTIME POLYMORPHISM (MOST IMPORTANT!) -------- */
+          case 5: {
+            this.inheritanceGroup.visible = false;
+            this.runtimeGroup.visible = true;
+
+            this.narrator.root.position.set(88.8, 0, 1.0);
+            this.narrator.root.rotation.y = Math.PI * 0.85;
+            this.narrator.updatePose('point', t, { talking: narratorTalking });
+
+            // Timeline stages for myAnimal reference switching between Dog -> Cat -> Bird
+            let phase = 'decl', activeKey = null, targetLocal = new THREE.Vector3(0, 1.5, -1.6), activeCol = 0xfacc15, codeLines = [0], outLines = [];
+            if (lt < 18) {
+              phase = 'decl'; codeLines = [0];
+            } else if (lt < 36) {
+              phase = 'dog'; activeKey = 'dog'; targetLocal.set(-2.5, 1.0, 0.0); activeCol = 0xf59e0b; codeLines = lt < 27 ? [2] : [2, 3]; outLines = lt >= 27 ? ['Bark'] : [];
+              if (this.isPlaying && lt > 27.5) this.audio.triggerCue('s5-bark', 'bark');
+            } else if (lt < 52) {
+              phase = 'cat'; activeKey = 'cat'; targetLocal.set(0.0, 0.9, 0.6); activeCol = 0xa855f7; codeLines = lt < 44 ? [5] : [5, 6]; outLines = lt >= 44 ? ['Bark', 'Meow'] : ['Bark'];
+              if (this.isPlaying && lt > 44.5) this.audio.triggerCue('s5-meow', 'meow');
+            } else {
+              phase = 'bird'; activeKey = 'bird'; targetLocal.set(2.5, 1.2, 0.0); activeCol = 0x22d3ee; codeLines = lt < 60 ? [8] : [8, 9]; outLines = lt >= 60 ? ['Bark', 'Meow', 'Chirp'] : ['Bark', 'Meow'];
+              if (this.isPlaying && lt > 60.5) this.audio.triggerCue('s5-chirp', 'chirp');
+            }
+
+            // Update glowing Reference Pointer Tether beam
+            this.pointerLine.visible = !!activeKey;
+            this.pointerPulse.visible = !!activeKey;
+            if (activeKey) {
+              const startPt = new THREE.Vector3(0, 3.85, 1.2);
+              const diff = new THREE.Vector3().subVectors(targetLocal, startPt);
+              const len = diff.length();
+              this.pointerLine.position.copy(startPt).addScaledVector(diff, 0.5);
+              this.pointerLine.scale.set(1, len, 1);
+              this.pointerLine.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), diff.clone().normalize());
+              this.pointerLine.material.color.setHex(activeCol);
+              // Pulse travels along reference beam toward heap object
+              const pulseT = (t * 1.45) % 1;
+              this.pointerPulse.position.lerpVectors(startPt, targetLocal, pulseT);
+              this.pointerPulse.material.color.setHex(activeCol);
+            }
+
+            // Distinct label: Reference Type ALWAYS Animal vs Actual Object Type
+            const actualLabel = activeKey === 'dog' ? 'Dog' : activeKey === 'cat' ? 'Cat' : activeKey === 'bird' ? 'Bird' : 'null';
+            this.actualTypeBadge.renderBanner(`s5-act-${phase}`, `ACTUAL: ${actualLabel}`, 'REF TYPE: Animal (Unchanged)', '', '#' + activeCol.toString(16).padStart(6, '0'));
+
+            this.labAnimals.dog.update(t, activeKey === 'dog' ? 1 : 0, 1, this.camera);
+            this.labAnimals.cat.update(t, activeKey === 'cat' ? 1 : 0, 1, this.camera);
+            this.labAnimals.bird.update(t, activeKey === 'bird' ? 1 : 0, 1, this.camera);
+
+            this.labCodePanel.renderCode(`s5-code-${phase}-${codeLines.join(',')}`, 'RuntimeDemo.java', 'DYNAMIC DISPATCH', [
+              'Animal myAnimal;',
+              '',
+              'myAnimal = new Dog();',
+              'myAnimal.makeSound();',
+              '',
+              'myAnimal = new Cat();',
+              'myAnimal.makeSound();',
+              '',
+              'myAnimal = new Bird();',
+              'myAnimal.makeSound();'
+            ], { activeLines: codeLines, accent: '#' + activeCol.toString(16).padStart(6, '0'), fontSize: 27, lineH: 40, startY: 145, consoleOutput: outLines });
+
+            // Dramatic camera sweep tracking the pointer beam & animal heap targets
+            const p = easeInOutCubic(lp);
+            camPos.set(90 + lerp(-4.2, 6.2, Math.sin(p * Math.PI)), lerp(4.2, 2.75, Math.sin(p * Math.PI * 0.5)), lerp(7.4, 5.2, p));
+            camTgt.set(90 + lerp(1.0, 2.5, p), lerp(2.9, 2.2, p), -3.2);
+            camFov = lerp(46, 40, Math.sin(p * Math.PI * 0.8));
+            break;
+          }
+
+          /* -------- SCENE 6 (4:35–5:45): COMPLETE JAVA DEMONSTRATION -------- */
+          case 6: {
+            this.inheritanceGroup.visible = false;
+            this.runtimeGroup.visible = false;
+            this.labAnimals.dog.root.visible = true;
+            this.labAnimals.cat.root.visible = true;
+            this.labAnimals.bird.root.visible = false;
+
+            this.narrator.root.position.set(86.2, 0, -1.0);
+            this.narrator.root.rotation.y = Math.PI * 0.88;
+            this.narrator.updatePose('point', t, { talking: narratorTalking });
+            const fullLines = [
+              'class Animal {',
+              '    void makeSound() { System.out.println("Animal sound"); }',
+              '}',
+              'class Dog extends Animal {',
+              '    @Override void makeSound() { System.out.println("Bark"); }',
+              '}',
+              'class Cat extends Animal {',
+              '    @Override void makeSound() { System.out.println("Meow"); }',
+              '}',
+              'public class Main {',
+              '    public static void main(String[] args) {',
+              '        Animal animal1 = new Dog();',
+              '        Animal animal2 = new Cat();',
+              '        animal1.makeSound();',
+              '        animal2.makeSound();',
+              '    }',
+              '}'
+            ];
+            const visCount = Math.min(fullLines.length, Math.floor(4 + (lt / 28) * fullLines.length));
+            let active = [], consoleOut = [];
+            if (lt >= 28 && lt < 40) active = [11, 12];
+            else if (lt >= 40 && lt < 52) {
+              active = [13]; consoleOut = ['Bark'];
+              if (this.isPlaying) this.audio.triggerCue('s6-bark', 'bark');
+            } else if (lt >= 52) {
+              active = [14]; consoleOut = ['Bark', 'Meow'];
+              if (this.isPlaying) this.audio.triggerCue('s6-meow', 'meow');
+            }
+
+            this.labAnimals.dog.update(t, lt >= 40 && lt < 52 ? 1 : 0, 1, this.camera);
+            this.labAnimals.cat.update(t, lt >= 52 ? 1 : 0, 1, this.camera);
+
+            this.labCodePanel.renderCode(`s6-${visCount}-${active.join(',')}`, 'Main.java', 'COMPLETE EXAMPLE', fullLines, {
+              visibleCount: visCount, activeLines: active, consoleOutput: consoleOut,
+              accent: '#10b981', fontSize: 21, lineH: 30, startY: 132
+            });
+
+            // Slow authoritative push-in toward the live compiled demo + console output
+            const p = easeInOutCubic(lp);
+            camPos.set(90 + lerp(-2.4, 2.0, p), lerp(3.8, 3.2, p), lerp(4.8, 2.6, p));
+            camTgt.set(90 - 1.2, 3.45, -5.8);
+            camFov = lerp(46, 38, p);
+            break;
+          }
+
+          /* -------- SCENE 7 (5:45–6:30): REAL-WORLD APPLICATIONS (CITY) -------- */
+          case 7: {
+            this.narrator.root.position.set(-92.2, 0, 1.5);
+            this.narrator.root.rotation.y = Math.PI;
+            this.narrator.updatePose('talk', t, { talking: narratorTalking });
+            // Animate Payments Zone
+            this.payCard.rotation.y = t * 1.4;
+            this.payPhone.position.y = 0.45 + Math.sin(t * 2.5) * 0.16;
+            this.payBank.rotation.y = -t * 1.6;
+
+            // Animate Vehicles Zone
+            this.vehCar.position.set(Math.sin(t * 1.5) * 2.6, 0, -1.1);
+            this.vehMoto.position.set(Math.sin(t * 2.4 + 1.2) * 2.8, 0, 0);
+            this.vehMoto.rotation.x = Math.cos(t * 2.4 + 1.2) * 0.14;
+            this.vehTruck.position.set(Math.sin(t * 0.85 + 2.4) * 2.4, 0, 1.15);
+
+            // Animate Graphics Zone
+            this.shapeCircle.rotation.x = t * 1.1; this.shapeCircle.rotation.y = t * 0.7;
+            this.shapeRect.rotation.y = t * 1.2;
+            this.shapeTri.rotation.y = -t * 1.3; this.shapeTri.rotation.z = Math.sin(t * 1.6) * 0.25;
+
+            // Sweeping aerial camera showcasing all 3 real-world polymorphism zones
+            if (lt < 16) {
+              const p = easeInOutCubic(lt / 16);
+              camPos.set(-90 + lerp(-12, -5.5, p), lerp(4.8, 3.6, p), lerp(6.8, 3.8, p));
+              camTgt.set(-97.4, 2.5, -3.5);
+              camFov = 42;
+            } else if (lt < 30) {
+              const p = easeInOutCubic((lt - 16) / 14);
+              camPos.set(-90 + lerp(-3.5, 3.5, p), 3.6, lerp(5.2, 4.4, p));
+              camTgt.set(-90, 1.6, -3.5);
+              camFov = 44;
+            } else {
+              const p = easeInOutCubic((lt - 30) / 15);
+              camPos.set(-90 + lerp(4.5, 10.5, p), lerp(3.4, 4.6, p), lerp(4.2, 6.8, p));
+              camTgt.set(-82.6, 2.6, -3.5);
+              camFov = 44;
+            }
+            break;
+          }
+
+          /* -------- SCENE 8 (6:30–7:00): CONCLUSION & TITLE FINALE -------- */
+          case 8: {
+            this.doorL.position.x = -1.18; this.doorR.position.x = 1.18;
+            this.narrator.root.position.set(-3.4, 0.14, -2.5);
+            this.narrator.root.rotation.y = 0.42;
+            this.narrator.updatePose(narratorTalking ? 'talk' : 'idle', t, { talking: narratorTalking });
+
+            const finaleWave = smoothstep(2, 5, lt) * 0.65;
+            this.classAnimals.dog.update(t, finaleWave, 1, this.camera);
+            this.classAnimals.cat.update(t, finaleWave, 1, this.camera);
+            this.classAnimals.bird.update(t, finaleWave, 1, this.camera);
+
+            if (lt < 18) {
+              this.classroomScreen.renderBanner('s8-sum', 'ONE INTERFACE.', 'MULTIPLE IMPLEMENTATIONS.', 'DIFFERENT BEHAVIORS.', '#facc15');
+            } else {
+              this.classroomScreen.renderBanner('s8-fin', 'JAVA POLYMORPHISM', 'Object-Oriented Programming', 'Thank You For Watching', '#38bdf8');
+            }
+
+            // Grand triumphant cinematic pullback revealing entire glowing hall
+            const p = easeInOutCubic(lp);
+            camPos.set(lerp(0.8, 0.0, p), lerp(2.2, 5.2, p), lerp(1.5, 16.5, p));
+            camTgt.set(0, lerp(2.3, 3.3, p), -5.0);
+            camFov = lerp(38, 52, p);
+            break;
+          }
+        }
+
+        // Apply subtle deterministic handheld breath motion so camera never feels static
+        if (!this.freeCamMode) {
+          camPos.x += Math.sin(t * 0.55) * 0.14;
+          camPos.y += Math.cos(t * 0.42) * 0.08;
+          this.camera.position.copy(camPos);
+          this.cameraTarget.copy(camTgt);
+          this.camera.lookAt(this.cameraTarget);
+          this.camera.fov = camFov;
+          this.camera.updateProjectionMatrix();
+        } else {
+          const cx = this.cameraTarget.x + Math.sin(this.orbitYaw) * Math.cos(this.orbitPitch) * this.orbitDist;
+          const cy = this.cameraTarget.y + Math.sin(this.orbitPitch) * this.orbitDist;
+          const cz = this.cameraTarget.z + Math.cos(this.orbitYaw) * Math.cos(this.orbitPitch) * this.orbitDist;
+          this.camera.position.set(cx, Math.max(0.6, cy), cz);
+          this.camera.lookAt(this.cameraTarget);
+        }
+
+        // Score & Narration audio synchronization
+        this.audio.tickScore(t, s.id, this.isPlaying);
+        this.audio.syncNarrationPlayback(t, this.isPlaying);
+        this.audio.handleTTS(activeIdx, activeSeg, this.isPlaying);
+
+        // Update UI Indicators
+        this.updateHUD(t, activeSeg);
+      }
+
+      updateHUD(t, activeSeg) {
+        document.getElementById('time-current').textContent = formatTime(t);
+        const pct = (t / TOTAL_DURATION) * 100;
+        document.getElementById('timeline-progress').style.width = `${pct}%`;
+        document.getElementById('timeline-thumb').style.left = `${pct}%`;
+
+        // Subtitles lower-third
+        const box = document.getElementById('subtitle-box');
+        if (this.subsEnabled && activeSeg && this.hasStarted) {
+          box.style.opacity = '1';
+          const spkEl = document.getElementById('subtitle-speaker');
+          spkEl.textContent = activeSeg.speaker;
+          spkEl.style.color = '#67e8f9';
+          document.getElementById('subtitle-text').textContent = activeSeg.text;
+        } else {
+          box.style.opacity = '0';
+        }
+      }
+
+      loop(now) {
+        const dt = Math.min((now - this.lastFrameTS) / 1000, 0.1);
+        const scaledDt = dt * (this.isPlaying ? this.playbackRate : 1);
+        this.lastFrameTS = now;
+
+        // Live FPS measurement
+        this.fpsFrames++;
+        if (now - this.fpsClock >= 500) {
+          const fps = Math.round((this.fpsFrames * 1000) / (now - this.fpsClock));
+          document.getElementById('fps-display').textContent = String(fps);
+          this.fpsFrames = 0;
+          this.fpsClock = now;
+        }
+
+        if (this.isPlaying) {
+          this.filmTime += scaledDt;
+          if (now - this.lastPositionSave >= 2000) {
+            this.savePlaybackPosition();
+            this.lastPositionSave = now;
+          }
+          if (this.filmTime >= TOTAL_DURATION) {
+            this.filmTime = TOTAL_DURATION;
+            this.pause();
+            this.clearPlaybackPosition();
+            if (this.isRecording) this.stopRecording();
+            showToast('Film complete! Restart or export your recording.', 'success');
+          }
+        } else if (!this.hasStarted) {
+          // Gentle live classroom ambient preview before Play
+          this.filmTime = 3 + Math.sin(now * 0.0002) * 1.4;
+        }
+
+        this.evaluateFrame(this.filmTime, scaledDt);
+        this.renderer.render(this.scene, this.camera);
+        requestAnimationFrame((ts) => this.loop(ts));
+      }
+
+      /* ---------------- PLAYBACK CONTROLS ---------------- */
+      reportStorageError(err) {
+        if (this.storageWarningShown) return;
+        this.storageWarningShown = true;
+        showToast('Playback progress could not be saved: ' + err.message, 'warn');
+      }
+
+      getSavedPlaybackPosition() {
+        try {
+          const saved = Number(localStorage.getItem(this.resumeStorageKey));
+          return Number.isFinite(saved) && saved >= 1 && saved < TOTAL_DURATION - 1 ? saved : 0;
+        } catch (err) {
+          this.reportStorageError(err);
+          return 0;
+        }
+      }
+
+      savePlaybackPosition() {
+        try {
+          if (!this.hasStarted || this.filmTime < 1 || this.filmTime >= TOTAL_DURATION - 1) {
+            localStorage.removeItem(this.resumeStorageKey);
+            return;
+          }
+          localStorage.setItem(this.resumeStorageKey, String(this.filmTime));
+        } catch (err) {
+          this.reportStorageError(err);
+        }
+      }
+
+      clearPlaybackPosition() {
+        try {
+          localStorage.removeItem(this.resumeStorageKey);
+        } catch (err) {
+          this.reportStorageError(err);
+        }
+      }
+
+      updateResumeHint() {
+        const saved = this.getSavedPlaybackPosition();
+        const hint = document.getElementById('resume-hint');
+        if (saved > 0) {
+          hint.textContent = `Saved progress at ${formatTime(saved)}. Play to resume.`;
+          hint.classList.remove('hidden');
+        }
+      }
+
+      toggleMute() {
+        const next = !this.audio.muted;
+        this.audio.setMuted(next);
+        document.getElementById('icon-vol-on').classList.toggle('hidden', next);
+        document.getElementById('icon-vol-off').classList.toggle('hidden', !next);
+        const button = document.getElementById('btn-mute');
+        button.setAttribute('aria-pressed', String(next));
+        button.setAttribute('aria-label', next ? 'Unmute' : 'Mute');
+        button.title = next ? 'Unmute (M)' : 'Mute (M)';
+      }
+
+      toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch((err) => {
+            showToast('Unable to enter fullscreen: ' + err.message, 'warn');
+          });
+        } else if (document.exitFullscreen) {
+          document.exitFullscreen().catch((err) => {
+            showToast('Unable to exit fullscreen: ' + err.message, 'warn');
+          });
+        }
+      }
+
+      play() {
+        this.audio.resume();
+        if (!this.hasStarted) {
+          this.hasStarted = true;
+          this.filmTime = this.getSavedPlaybackPosition();
+          this.audio.resetCues();
+          const ov = document.getElementById('start-overlay');
+          ov.style.opacity = '0';
+          setTimeout(() => ov.style.display = 'none', 700);
+          document.getElementById('resume-hint').classList.add('hidden');
+        }
+        if (this.filmTime >= TOTAL_DURATION - 0.1) {
+          this.filmTime = 0;
+          this.audio.resetCues();
+          this.clearPlaybackPosition();
+        }
+        this.lastPositionSave = performance.now();
+        this.isPlaying = true;
+        document.getElementById('icon-play').classList.add('hidden');
+        document.getElementById('icon-pause').classList.remove('hidden');
+        document.getElementById('top-hud').classList.add('hud-dimmed');
+        document.getElementById('bottom-hud').classList.add('hud-dimmed');
+      }
+
+      pause() {
+        this.isPlaying = false;
+        this.savePlaybackPosition();
+        this.audio.stopNarrationSource();
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+        this.audio.lastSpokenIdx = -1;
+        document.getElementById('icon-play').classList.remove('hidden');
+        document.getElementById('icon-pause').classList.add('hidden');
+        document.getElementById('top-hud').classList.remove('hud-dimmed');
+        document.getElementById('bottom-hud').classList.remove('hud-dimmed');
+      }
+
+      seek(targetSec) {
+        this.filmTime = clamp(targetSec, 0, TOTAL_DURATION);
+        this.audio.resetCues();
+        this.audio.stopNarrationSource();
+        if (this.isPlaying) this.audio.startNarrationAt(this.filmTime);
+        this.evaluateFrame(this.filmTime, 0);
+      }
+
+      resize() {
+        let w = window.innerWidth, h = window.innerHeight;
+        if (this.resolutionMode === '1280x720') { w = 1280; h = 720; }
+        else if (this.resolutionMode === '1920x1080') { w = 1920; h = 1080; }
+        this.camera.aspect = w / h;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(w, h, false);
+        const subtitle = document.getElementById('subtitle-box');
+        const topHud = document.getElementById('top-hud').getBoundingClientRect();
+        const bottomHud = document.getElementById('bottom-hud').getBoundingClientRect();
+        const gap = 16;
+        const availableHeight = Math.max(0, bottomHud.top - topHud.bottom - gap * 2);
+        subtitle.style.bottom = `${window.innerHeight - bottomHud.top + gap}px`;
+        subtitle.style.maxHeight = `${availableHeight}px`;
+        const subtitleText = document.getElementById('subtitle-text');
+        subtitleText.style.fontSize = availableHeight < 180 ? '0.7rem' : '';
+        subtitleText.style.lineHeight = availableHeight < 180 ? '1.35' : '';
+      }
+
+      /* ---------------- VIDEO RECORDING (MediaRecorder + Canvas + Web Audio) ---------------- */
+      toggleRecording() {
+        if (this.isPreparingRecording) {
+          showToast('Audio capture is being prepared. Complete or cancel the browser sharing dialog first.', 'info');
+          return;
+        }
+        if (this.isRecording) {
+          this.stopRecording();
+        } else {
+          this.startRecording();
+        }
+      }
+
+      async startRecording() {
+        if (this.isRecording || this.isPreparingRecording) {
+          showToast('A recording is already in progress.', 'info');
+          return;
+        }
+        if (!('MediaRecorder' in window)) {
+          showToast('MediaRecorder is not supported in this browser.', 'error');
+          return;
+        }
+        this.isPreparingRecording = true;
+        this.pause();
+        this.seek(0);
+        this.audio.resume();
+        let displayCapture = null;
+        let audioCaptureNotice = '';
+        if (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
+          showToast('Choose this browser tab and enable “Share tab audio” to include the Narrator voice.', 'info');
+          try {
+            displayCapture = await navigator.mediaDevices.getDisplayMedia({
+              video: { displaySurface: 'browser' },
+              audio: true,
+              preferCurrentTab: true
+            });
+          } catch (err) {
+            const reason = err && err.message ? err.message : 'permission was not granted';
+            audioCaptureNotice = 'Tab-audio capture was unavailable (' + reason + '). Recording uses the internal audio mix; browser speech may be omitted.';
+          }
+        } else {
+          audioCaptureNotice = 'Tab-audio capture is unavailable in this browser. Import a narration audio file to include the voice in the recording.';
+        }
+
+        let combined = null;
+        try {
+          const videoStream = this.canvas.captureStream(30);
+          const tabAudioTracks = displayCapture ? displayCapture.getAudioTracks() : [];
+          const audioTracks = tabAudioTracks.length
+            ? [tabAudioTracks[0]]
+            : this.audio.getAudioStreamTracks().map(track => track.clone());
+          if (displayCapture && tabAudioTracks.length === 0) {
+            audioCaptureNotice = 'Tab audio was not shared. The recording includes Web Audio, but not browser text-to-speech. Choose this tab and enable “Share tab audio”.';
+          }
+          if (audioTracks.length === 0) {
+            videoStream.getTracks().forEach(track => track.stop());
+            if (displayCapture) displayCapture.getTracks().forEach(track => track.stop());
+            this.isPreparingRecording = false;
+            showToast('Audio capture is unavailable; recording was not started.', 'error');
+            return;
+          }
+          combined = new MediaStream([...videoStream.getVideoTracks(), ...audioTracks]);
+
+          this.recordedChunks = [];
+          const mimeCandidates = [
+            'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+            'video/mp4',
+            'video/webm;codecs=vp9,opus',
+            'video/webm;codecs=vp8,opus',
+            'video/webm'
+          ];
+          let recorder = null;
+          let recorderError = null;
+          for (const candidate of mimeCandidates) {
+            if (!MediaRecorder.isTypeSupported(candidate)) continue;
+            try {
+              recorder = new MediaRecorder(combined, { mimeType: candidate, videoBitsPerSecond: 6_500_000 });
+              break;
+            } catch (err) {
+              recorderError = err;
+            }
+          }
+          if (!recorder) {
+            try {
+              recorder = new MediaRecorder(combined, { videoBitsPerSecond: 6_500_000 });
+            } catch (err) {
+              throw recorderError || err;
+            }
+          }
+          this.mediaRecorder = recorder;
+          const mime = this.mediaRecorder.mimeType || 'video/webm';
+          const extension = mime.toLowerCase().includes('mp4') ? 'mp4' : 'webm';
+          const formatLabel = extension === 'mp4' ? 'MP4' : 'WebM';
+          this.mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) this.recordedChunks.push(e.data); };
+          this.mediaRecorder.onstop = () => {
+            const blob = new Blob(this.recordedChunks, { type: mime });
+            combined.getTracks().forEach(track => track.stop());
+            if (displayCapture) displayCapture.getTracks().forEach(track => track.stop());
+            const url = URL.createObjectURL(blob);
+            const downloadLink = document.getElementById('download-video-link');
+            downloadLink.href = url;
+            downloadLink.download = `polymorphism-3d-film.${extension}`;
+            downloadLink.textContent = `Download ${formatLabel}`;
+            document.getElementById('export-title').textContent = `${formatLabel} Video Ready`;
+            document.getElementById('export-description').textContent = extension === 'mp4'
+              ? 'The recording is an MP4. Choose this browser tab and enable “Share tab audio” in the browser sharing dialog to include the spoken Narrator; if tab audio is not shared, browser speech may be omitted.'
+              : 'This browser does not support MP4 recording, so the video was saved as WebM. Choose this browser tab and enable “Share tab audio” in the browser sharing dialog to include the spoken Narrator; if tab audio is not shared, browser speech may be omitted.';
+            document.getElementById('ffmpeg-workflow').classList.toggle('hidden', extension !== 'webm');
+            document.getElementById('export-size-label').textContent = `${(blob.size / (1024 * 1024)).toFixed(2)} MB`;
+            document.getElementById('export-modal').classList.remove('hidden');
+            document.getElementById('export-modal').classList.add('flex');
+            this.isRecording = false;
+            this.isPreparingRecording = false;
+            document.getElementById('record-btn-label').textContent = 'Record';
+          };
+
+          this.mediaRecorder.start(250);
+          this.isRecording = true;
+          this.isPreparingRecording = false;
+          document.getElementById('record-btn-label').textContent = 'Stop';
+          if (!this.isPlaying) this.play();
+          const startedMessage = audioCaptureNotice
+            ? audioCaptureNotice
+            : 'Recording started with browser tab audio, including the Narrator voice.';
+          showToast(startedMessage, audioCaptureNotice ? 'warn' : 'info');
+        } catch (err) {
+          if (combined) combined.getTracks().forEach(track => track.stop());
+          if (displayCapture) displayCapture.getTracks().forEach(track => track.stop());
+          this.isRecording = false;
+          this.isPreparingRecording = false;
+          showToast('Unable to start recording: ' + err.message, 'error');
+        }
+      }
+
+      stopRecording() {
+        if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
+          this.mediaRecorder.stop();
+        }
+        this.isRecording = false;
+        document.getElementById('record-btn-label').textContent = 'Record';
+        showToast('Recording finished — preparing export modal.', 'success');
+      }
+
+      /* ---------------- UI BINDINGS ---------------- */
+      bindUI() {
+        // Launch button
+        document.getElementById('btn-launch-film').addEventListener('click', () => this.play());
+
+        // Playback transport
+        document.getElementById('btn-play-pause').addEventListener('click', () => this.isPlaying ? this.pause() : this.play());
+        document.getElementById('btn-restart').addEventListener('click', () => {
+          this.seek(0);
+          this.clearPlaybackPosition();
+          this.play();
+        });
+
+        // Keyboard playback shortcuts
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            const panel = document.getElementById('caption-settings-panel');
+            panel.classList.add('hidden');
+            document.getElementById('btn-caption-settings').setAttribute('aria-expanded', 'false');
+            return;
+          }
+          if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+          if (e.altKey || e.ctrlKey || e.metaKey) return;
+
+          if (e.code === 'Space') {
+            e.preventDefault();
+            this.isPlaying ? this.pause() : this.play();
+          } else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+            e.preventDefault();
+            if (!this.hasStarted) {
+              this.hasStarted = true;
+              this.filmTime = this.getSavedPlaybackPosition();
+              document.getElementById('start-overlay').style.display = 'none';
+            }
+            this.seek(this.filmTime + (e.code === 'ArrowLeft' ? -5 : 5));
+            this.savePlaybackPosition();
+          } else if (e.key.toLowerCase() === 'm') {
+            this.toggleMute();
+          } else if (e.key.toLowerCase() === 'f') {
+            this.toggleFullscreen();
+          }
+        });
+
+        // Volume & Mute
+        document.getElementById('btn-mute').addEventListener('click', () => this.toggleMute());
+        document.getElementById('volume-slider').addEventListener('input', (e) => this.audio.setVolume(parseFloat(e.target.value)));
+        document.getElementById('playback-speed').addEventListener('change', (e) => {
+          this.playbackRate = parseFloat(e.target.value);
+          this.audio.setPlaybackRate(this.playbackRate);
+        });
+
+        // Subtitles toggle
+        document.getElementById('btn-toggle-subs').addEventListener('click', (e) => {
+          this.subsEnabled = !this.subsEnabled;
+          e.currentTarget.classList.toggle('opacity-40', !this.subsEnabled);
+          e.currentTarget.setAttribute('aria-pressed', String(this.subsEnabled));
+        });
+
+        const captionSettingsButton = document.getElementById('btn-caption-settings');
+        const captionSettingsPanel = document.getElementById('caption-settings-panel');
+        captionSettingsButton.addEventListener('click', () => {
+          const isOpen = !captionSettingsPanel.classList.toggle('hidden');
+          captionSettingsButton.setAttribute('aria-expanded', String(isOpen));
+        });
+        document.getElementById('subtitle-large').addEventListener('change', (e) => {
+          document.getElementById('subtitle-box').classList.toggle('subtitle-large', e.target.checked);
+        });
+        document.getElementById('subtitle-high-contrast').addEventListener('change', (e) => {
+          document.getElementById('subtitle-box').classList.toggle('subtitle-high-contrast', e.target.checked);
+        });
+        window.addEventListener('pointerdown', (e) => {
+          if (!captionSettingsPanel.classList.contains('hidden') &&
+              !captionSettingsPanel.contains(e.target) &&
+              !captionSettingsButton.contains(e.target)) {
+            captionSettingsPanel.classList.add('hidden');
+            captionSettingsButton.setAttribute('aria-expanded', 'false');
+          }
+        });
+
+        // Free Camera Orbit toggle + Pointer Drag Controls
+        document.getElementById('btn-free-cam').addEventListener('click', (e) => {
+          this.freeCamMode = !this.freeCamMode;
+          e.currentTarget.classList.toggle('bg-cyan-500/25', this.freeCamMode);
+          e.currentTarget.classList.toggle('text-cyan-300', this.freeCamMode);
+          if (this.freeCamMode) {
+            const offset = new THREE.Vector3().subVectors(this.camera.position, this.cameraTarget);
+            this.orbitDist = clamp(offset.length(), 4, 28);
+            this.orbitYaw = Math.atan2(offset.x, offset.z);
+            this.orbitPitch = clamp(Math.asin(offset.y / this.orbitDist), 0.05, 1.25);
+            showToast('Free Orbit enabled — drag to rotate, scroll to zoom.', 'info');
+          } else {
+            showToast('Returned to cinematic camera choreography.', 'info');
+          }
+        });
+
+        this.canvas.addEventListener('pointerdown', (e) => {
+          if (!this.freeCamMode) return;
+          this.isDragging = true; this.lastPointerX = e.clientX; this.lastPointerY = e.clientY;
+        });
+        window.addEventListener('pointermove', (e) => {
+          if (!this.isDragging || !this.freeCamMode) return;
+          this.orbitYaw -= (e.clientX - this.lastPointerX) * 0.007;
+          this.orbitPitch = clamp(this.orbitPitch + (e.clientY - this.lastPointerY) * 0.006, 0.06, 1.3);
+          this.lastPointerX = e.clientX; this.lastPointerY = e.clientY;
+        });
+        window.addEventListener('pointerup', () => { this.isDragging = false; });
+        this.canvas.addEventListener('wheel', (e) => {
+          if (!this.freeCamMode) return;
+          this.orbitDist = clamp(this.orbitDist + e.deltaY * 0.015, 3.5, 34);
+        }, { passive: true });
+
+        // Resolution Selector
+        document.getElementById('resolution-select').addEventListener('change', (e) => {
+          this.resolutionMode = e.target.value;
+          this.resize();
+          showToast(`Viewport set to ${e.target.options[e.target.selectedIndex].text}.`, 'info');
+        });
+
+        // Fullscreen
+        document.getElementById('btn-fullscreen').addEventListener('click', () => this.toggleFullscreen());
+
+        // Record Button
+        document.getElementById('btn-close-export').addEventListener('click', () => {
+          document.getElementById('export-modal').classList.add('hidden');
+          document.getElementById('export-modal').classList.remove('flex');
+        });
+        document.getElementById('btn-copy-ffmpeg').addEventListener('click', () => copyText(document.getElementById('ffmpeg-cmd').textContent, 'FFmpeg command copied!'));
+
+        // Build timeline scene markers
+        const markers = document.getElementById('scene-markers');
+        SCENES.forEach(s => {
+          const m = document.createElement('div');
+          m.style.cssText = `position:absolute; top:0; bottom:0; left:${(s.start / TOTAL_DURATION) * 100}%; width:2px; background:rgba(255,255,255,0.45);`;
+          markers.appendChild(m);
+        });
+
+        // Scrubber Click & Drag
+        const track = document.getElementById('timeline-track');
+        const tip = document.getElementById('timeline-tooltip');
+        let scrubbing = false;
+        const seekFromClientX = (clientX) => {
+          const rect = track.getBoundingClientRect();
+          const p = clamp((clientX - rect.left) / rect.width, 0, 1);
+          this.hasStarted = true;
+          document.getElementById('start-overlay').style.display = 'none';
+          this.seek(p * TOTAL_DURATION);
+        };
+        track.addEventListener('pointerdown', (e) => { scrubbing = true; seekFromClientX(e.clientX); });
+        window.addEventListener('pointermove', (e) => {
+          if (scrubbing) seekFromClientX(e.clientX);
+        });
+        window.addEventListener('pointerup', () => {
+          if (!scrubbing) return;
+          scrubbing = false;
+          this.savePlaybackPosition();
+        });
+        track.addEventListener('mousemove', (e) => {
+          const rect = track.getBoundingClientRect();
+          const p = clamp((e.clientX - rect.left) / rect.width, 0, 1);
+          const sec = p * TOTAL_DURATION;
+          const sc = this.getSceneInfo(sec);
+          tip.style.left = `${p * 100}%`;
+          tip.textContent = `${formatTime(sec)} • ${sc.title}`;
+          tip.classList.remove('hidden');
+        });
+        track.addEventListener('mouseleave', () => tip.classList.add('hidden'));
+
+        const modal = document.getElementById('script-modal');
+        document.getElementById('btn-close-script').addEventListener('click', () => {
+          modal.classList.add('hidden'); modal.classList.remove('flex');
+        });
+
+        const scriptList = document.getElementById('script-list');
+        NARRATION_SEGMENTS.forEach(seg => {
+          const row = document.createElement('div');
+          row.className = 'flex gap-3 rounded-xl border border-white/5 bg-slate-900/55 p-3 hover:border-cyan-400/35 cursor-pointer transition';
+          const spkCol = 'text-cyan-300';
+          row.innerHTML = `<span class="shrink-0 font-mono-code text-[11px] text-slate-400">${formatTime(seg.start)}</span><div><div class="text-[10px] font-bold uppercase tracking-wider ${spkCol}">${seg.speaker}</div><p class="mt-0.5 text-xs leading-relaxed text-slate-200">${seg.text}</p></div>`;
+          row.addEventListener('click', () => {
+            this.hasStarted = true; document.getElementById('start-overlay').style.display = 'none';
+            this.seek(seg.start);
+            modal.classList.add('hidden'); modal.classList.remove('flex');
+          });
+          scriptList.appendChild(row);
+        });
+
+        document.getElementById('input-audio-file').addEventListener('change', async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          if (await this.audio.loadNarrationFile(file)) {
+            document.getElementById('imported-audio-name').textContent = file.name;
+          }
+        });
+
+        document.getElementById('btn-toggle-tts').addEventListener('click', (e) => {
+          this.audio.ttsEnabled = !this.audio.ttsEnabled;
+          e.currentTarget.textContent = this.audio.ttsEnabled ? 'On' : 'Off';
+          e.currentTarget.setAttribute('aria-pressed', String(this.audio.ttsEnabled));
+          e.currentTarget.className = this.audio.ttsEnabled
+            ? 'rounded-full bg-cyan-500 px-3.5 py-1.5 text-[11px] font-bold uppercase text-slate-950 transition'
+            : 'rounded-full bg-slate-700 px-3.5 py-1.5 text-[11px] font-bold uppercase text-slate-200 transition hover:bg-slate-600';
+          if (!this.audio.ttsEnabled && window.speechSynthesis) {
+            window.speechSynthesis.cancel();
+            this.audio.lastSpokenIdx = -1;
+          }
+        });
+
+        document.getElementById('btn-copy-script').addEventListener('click', () => {
+          const full = NARRATION_SEGMENTS.map(s => `[${formatTime(s.start)} - ${formatTime(s.end)}] ${s.speaker}: ${s.text}`).join('\n\n');
+          copyText(full, 'Full narration script copied to clipboard!');
+        });
+
+        window.addEventListener('beforeunload', () => this.savePlaybackPosition());
+        window.addEventListener('resize', () => this.resize());
+      }
+    }
+
+    // Clipboard helper compatible with sandboxed iFrames
+    function copyText(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg, 'success');
+      } catch (e) {
+        showToast('Copy failed — please select text manually.', 'warn');
+      }
+      ta.remove();
+    }
+
+    // Start the real-time 3D film after window load
+    window.addEventListener('load', () => {
+      try {
+        window.__POLYMORPHISM_FILM__ = new PolymorphismFilmApp();
+      } catch (err) {
+        console.error(err);
+        showToast('WebGL initialization error: ' + err.message, 'error');
+      }
+    });
+  })();
+  </script>
+</body>
+</html>
